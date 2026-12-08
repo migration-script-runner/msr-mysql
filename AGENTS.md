@@ -21,8 +21,9 @@ The initial checkout contains `README.md`, `LICENSE`, this file, and `.agents/sk
 
 Skills currently present under `.agents/skills/` were copied from the MSR Firebase repository. Inspect a skill before using it and apply it only where its procedure fits this repository. Firebase-specific paths, commands, services, emulator instructions, and release details in those files are not facts about MSR MySQL.
 
-## Git workflow
+## GitHub and Git workflow
 
+- Run every `gh` command only from this repository's root. Before each invocation, confirm `pwd` equals `git rev-parse --show-toplevel`; do not run `gh` from another checkout or directory.
 - Work in this repository checkout.
 - Do not stage, commit, or push changes unless the user explicitly asks for that specific operation.
 - Keep unrelated changes untouched and inspect the worktree before making changes.
