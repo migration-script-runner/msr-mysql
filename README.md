@@ -4,7 +4,20 @@ MSR MySQL is an early-stage project intended to provide a MySQL adapter for Migr
 
 ## Project status
 
-This repository is an initial scaffold. It currently contains project guidance, this README, and a license, but no adapter implementation or package metadata. This checkout has no verified installation instructions or runnable commands, and contains no documentation site or CI workflows. The project is not currently documented as ready to use.
+This repository is an early development scaffold. It now has npm package metadata and build/lint tooling, but no adapter implementation or public adapter API yet. It has no unit or integration tests, documentation site, or CI workflows and is not ready for use.
+
+## Development setup
+
+Use Node.js 22 LTS for local development. The package runtime floor follows MSR Core (`>=22.0.0`); the current lint toolchain requires Node.js `>=22.13.0`.
+
+```sh
+npm ci
+npm run build
+npm run lint
+npm run typecheck
+```
+
+There are no test scripts until the adapter and its test suites are added.
 
 ## Goals
 
