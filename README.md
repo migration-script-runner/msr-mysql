@@ -15,9 +15,10 @@ npm ci
 npm run build
 npm run lint
 npm run typecheck
+npm test
 ```
 
-There are no test scripts until the adapter and its test suites are added.
+`MySqlRunnerOptions` is currently a generic alias of Core's `IRunnerOptions`; MySQL-specific database and configuration types will be added with the runner. `npm test` builds the public entry point and compiles a focused compatibility type test against the package export. Runtime unit and MySQL integration tests will be added with the adapter and isolated test environment.
 
 ## Goals
 
