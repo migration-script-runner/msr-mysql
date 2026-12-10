@@ -18,7 +18,7 @@ npm run typecheck
 npm test
 ```
 
-`npm test` cleans and builds the public entry point, runs lint and type checks, and compiles a focused compatibility type test through the package export. Runtime unit and MySQL integration tests will be added with the adapter and isolated test environment.
+`npm test` cleans and builds the public entry point, runs lint and type checks, compiles a focused compatibility type test through the package export, and checks the package metadata and packed files. Runtime unit and MySQL integration tests will be added with the adapter and isolated test environment.
 
 ## Goals
 
@@ -28,6 +28,12 @@ npm test
 ## Repository
 
 [GitHub repository](https://github.com/migration-script-runner/msr-mysql)
+
+## Contributing and community
+
+- [Contributing guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## License
 
