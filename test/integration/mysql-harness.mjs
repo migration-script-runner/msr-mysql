@@ -87,6 +87,21 @@ function databasePort(projectName, envFile) {
   return Number(match[1]);
 }
 
+function shellArgument(value) {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function recoveryCommand(projectName, envFile, temporaryDirectory) {
+  return [
+    'docker compose',
+    `--project-name ${shellArgument(projectName)}`,
+    `--file ${shellArgument(composeFile)}`,
+    `--env-file ${shellArgument(envFile)}`,
+    'down --volumes --remove-orphans',
+    `&& rm -rf -- ${shellArgument(temporaryDirectory)}`,
+  ].join(' ');
+}
+
 function runIntegrationTest(port, password) {
   const result = spawnSync(process.execPath, ['--test', 'test/integration/mysql-harness.test.mjs'], {
     cwd: repositoryRoot,
@@ -152,6 +167,7 @@ function runDisposableIntegrationTest() {
   const projectName = `msr-mysql-it-${randomBytes(6).toString('hex')}`;
   let credentials;
   let startAttempted = false;
+  let teardownFailed = false;
   let failure;
 
   try {
@@ -168,8 +184,14 @@ function runDisposableIntegrationTest() {
       }
     } catch (error) {
       failure ??= error;
+      teardownFailed = true;
+      process.stderr.write(`MySQL integration teardown failed; Compose project ${projectName} may remain.\n`);
+      process.stderr.write(`Credential directory kept at: ${temporaryDirectory}\n`);
+      process.stderr.write(`Recover with: ${recoveryCommand(projectName, envFile, temporaryDirectory)}\n`);
     } finally {
-      rmSync(temporaryDirectory, { recursive: true, force: true });
+      if (teardownFailed === false) {
+        rmSync(temporaryDirectory, { recursive: true, force: true });
+      }
     }
   }
 
