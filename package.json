@@ -21,10 +21,11 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc -p tsconfig.json",
-    "lint": "eslint src test/types",
+    "lint": "eslint src test",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && npm run lint && npm run typecheck && npm run test:types",
-    "test:types": "tsc --noEmit -p tsconfig.type-tests.json"
+    "test": "npm run build && npm run lint && npm run typecheck && npm run test:types && npm run test:package",
+    "test:types": "tsc --noEmit -p tsconfig.type-tests.json",
+    "test:package": "node --test test/package-smoke.test.mjs"
   },
   "keywords": [
     "mysql",
