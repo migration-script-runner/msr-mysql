@@ -14,13 +14,16 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "lint": "eslint src",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "lint": "eslint src test/types",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && npm run test:types",
+    "test": "npm run build && npm run lint && npm run typecheck && npm run test:types",
     "test:types": "tsc --noEmit -p tsconfig.type-tests.json"
   },
   "keywords": [
@@ -50,5 +53,9 @@
   },
   "bugs": {
     "url": "https://github.com/migration-script-runner/msr-mysql/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
