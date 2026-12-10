@@ -39,7 +39,7 @@ before(async () => {
   });
 
   const [versionRows] = await connection.query('SELECT VERSION() AS version');
-  assert.match(String(versionRows[0].version), /^8\.4\./, 'the harness must connect to MySQL 8.4');
+  assert.match(String(versionRows[0].version), /^8\.4\.13(?:-|$)/, 'the harness must connect to MySQL 8.4.13');
   process.stdout.write(`Connected to MySQL ${versionRows[0].version} on the disposable loopback service.\n`);
 
 });

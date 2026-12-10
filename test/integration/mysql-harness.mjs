@@ -126,11 +126,11 @@ function startManualEnvironment() {
     if (startAttempted) {
       try {
         compose(manualProjectName, manualEnvFile, ['down', '--volumes', '--remove-orphans']);
+        rmSync(manualEnvFile, { force: true });
       } catch {
         process.stderr.write('The service may need manual cleanup with npm run integration:down.\n');
       }
     }
-    rmSync(manualEnvFile, { force: true });
     throw error;
   }
 }
@@ -141,11 +141,8 @@ function stopManualEnvironment() {
   }
 
   verifyLocalDockerContext();
-  try {
-    compose(manualProjectName, manualEnvFile, ['down', '--volumes', '--remove-orphans']);
-  } finally {
-    rmSync(manualEnvFile, { force: true });
-  }
+  compose(manualProjectName, manualEnvFile, ['down', '--volumes', '--remove-orphans']);
+  rmSync(manualEnvFile, { force: true });
 }
 
 function runDisposableIntegrationTest() {
