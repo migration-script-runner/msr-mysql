@@ -25,7 +25,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && npm run lint && npm run typecheck && npm run test:types && npm run test:package",
     "test:types": "tsc --noEmit -p tsconfig.type-tests.json",
-    "test:package": "node --test test/package-smoke.test.mjs"
+    "test:package": "node --test test/package-smoke.test.mjs",
+    "integration:up": "node test/integration/mysql-harness.mjs up",
+    "integration:down": "node test/integration/mysql-harness.mjs down",
+    "test:integration": "node test/integration/mysql-harness.mjs test"
   },
   "keywords": [
     "mysql",
