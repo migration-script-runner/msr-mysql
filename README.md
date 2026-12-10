@@ -4,7 +4,7 @@ MSR MySQL is an early-stage project intended to provide a MySQL adapter for Migr
 
 ## Project status
 
-This repository is an early development scaffold. It now has npm package metadata and build/lint tooling, but no adapter implementation or public adapter API yet. It has no unit or integration tests, documentation site, or CI workflows and is not ready for use.
+This repository is an early development scaffold. Its only public TypeScript API is `MySqlRunnerOptions`, a type-only generic alias to Core v1.0 `IRunnerOptions` using Core's generic `IDB` and `Config` types. The package does not yet implement a MySQL connection, configuration, or runner and is not ready for use. It has a compile-time API test but no runtime unit or integration tests, documentation site, or CI workflows.
 
 ## Development setup
 
@@ -15,9 +15,10 @@ npm ci
 npm run build
 npm run lint
 npm run typecheck
+npm test
 ```
 
-There are no test scripts until the adapter and its test suites are added.
+`npm test` cleans and builds the public entry point, runs lint and type checks, and compiles a focused compatibility type test through the package export. Runtime unit and MySQL integration tests will be added with the adapter and isolated test environment.
 
 ## Goals
 

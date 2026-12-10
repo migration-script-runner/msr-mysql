@@ -1,2 +1,12 @@
-// The package entry point is intentionally empty until the adapter API is implemented.
-export {};
+import type { Config, IDB, IRunnerOptions } from '@migration-script-runner/core';
+
+/**
+ * Core-compatible options for configuring an MSR MySQL runner.
+ *
+ * The MySQL database and configuration types will specialize this contract when
+ * the runner is implemented.
+ */
+export type MySqlRunnerOptions<
+  Database extends IDB = IDB,
+  RunnerConfig extends Config = Config,
+> = IRunnerOptions<Database, RunnerConfig>;
