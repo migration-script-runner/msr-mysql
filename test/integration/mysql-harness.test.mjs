@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import process from 'node:process';
 import { URL } from 'node:url';
 import mysql from 'mysql2/promise';
+import { SilentLogger, SilentRenderStrategy } from '@migration-script-runner/core';
+import { MySqlConfig, MySqlRunner } from '../../dist/index.js';
 
 const databaseName = 'msr_mysql_integration_test';
 let connection;
+let testPort;
+let testPassword;
 
 before(async () => {
   for (const name of [
@@ -25,6 +32,8 @@ before(async () => {
   const password = process.env.MSR_MYSQL_TEST_PASSWORD;
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'the harness must supply its loopback port');
   assert.match(password ?? '', /^[a-f0-9]{64}$/, 'the harness must supply a fresh test-only password');
+  testPort = port;
+  testPassword = password;
 
   connection = await mysql.createConnection({
     host: '127.0.0.1',
@@ -82,3 +91,155 @@ test('uses the disposable MySQL database and applies its integration fixture', a
     '002-seed-integration-probe',
   ]);
 });
+
+test('runs a Core migration, records history, lists it, and validates it', async () => {
+  const migrationFolder = mkdtempSync(join(tmpdir(), 'msr-mysql-migration-'));
+  const suffix = randomBytes(4).toString('hex');
+  const probeTable = `runner_probe_${suffix}`;
+  const historyTable = `schema_version_${suffix}`;
+  const migrationPath = join(migrationFolder, 'V202612110001_create_runner_probe.js');
+  const source = `Object.defineProperty(exports, '__esModule', { value: true });
+  exports.default = class CreateRunnerProbe {
+    async up(db) {
+      await db.query('CREATE TABLE ${probeTable} (id INT PRIMARY KEY, value VARCHAR(32)) ENGINE=InnoDB');
+      await db.query('INSERT INTO ${probeTable} (id, value) VALUES (?, ?)', [1, 'applied']);
+      return 'runner migration applied';
+    }
+  };`;
+  writeFileSync(migrationPath, source);
+  const config = createConfig(migrationFolder, historyTable, testPort, testPassword);
+  const runner = await MySqlRunner.getInstance({
+    config,
+    logger: new SilentLogger(),
+    renderStrategy: new SilentRenderStrategy(),
+  });
+
+  try {
+    const result = await runner.migrate();
+    if (!result.success) {
+      const [schemaColumns] = await connection.query(
+        'SELECT column_name, data_type, column_key FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ?',
+        [historyTable],
+      );
+      assert.fail(`${result.errors?.map((error) => String(error)).join('\n')}\n${JSON.stringify(schemaColumns)}`);
+    }
+
+    const [dataRows] = await connection.query(`SELECT value FROM ${probeTable} WHERE id = 1`);
+    assert.equal(dataRows[0].value, 'applied');
+
+    const [historyRows] = await connection.query(
+      `SELECT timestamp, name, result, checksum FROM ${historyTable}`,
+    );
+    assert.equal(Number(historyRows[0].timestamp), 202612110001);
+    assert.equal(historyRows[0].name, 'V202612110001_create_runner_probe.js');
+    assert.equal(historyRows[0].result, 'runner migration applied');
+    assert.match(historyRows[0].checksum, /^[a-f0-9]{64}$/);
+
+    const validation = await runner.validate();
+    assert.deepEqual(validation.pending, []);
+    assert.deepEqual(validation.migrated, []);
+    await runner.list();
+  } finally {
+    await runner.close();
+    await connection.query(`DROP TABLE IF EXISTS ${probeTable}`);
+    await connection.query(`DROP TABLE IF EXISTS ${historyTable}`);
+    rmSync(migrationFolder, { recursive: true, force: true });
+  }
+});
+
+test('rolls back failed migration DML and does not write its history row', async () => {
+  const migrationFolder = mkdtempSync(join(tmpdir(), 'msr-mysql-failure-'));
+  const suffix = randomBytes(4).toString('hex');
+  const probeTable = `runner_failure_${suffix}`;
+  const historyTable = `schema_version_${suffix}`;
+  const migrationPath = join(migrationFolder, 'V202612110002_fail_after_insert.js');
+  const source = `Object.defineProperty(exports, '__esModule', { value: true });
+  exports.default = class FailAfterInsert {
+    async up(db) {
+      await db.query('INSERT INTO ${probeTable} (id, value) VALUES (?, ?)', [1, 'must rollback']);
+      throw new Error('intentional migration failure');
+    }
+  };`;
+  writeFileSync(migrationPath, source);
+  await connection.query(`CREATE TABLE ${probeTable} (id INT PRIMARY KEY, value VARCHAR(32)) ENGINE=InnoDB`);
+  const runner = await MySqlRunner.getInstance({
+    config: createConfig(migrationFolder, historyTable, testPort, testPassword),
+    logger: new SilentLogger(),
+    renderStrategy: new SilentRenderStrategy(),
+  });
+
+  try {
+    let result;
+    let migrationError;
+    try {
+      result = await runner.migrate();
+    } catch (error) {
+      migrationError = error;
+    }
+    assert.ok(migrationError || result?.success === false, 'the migration failure must be surfaced');
+
+    const [dataRows] = await connection.query(`SELECT COUNT(*) AS row_count FROM ${probeTable}`);
+    assert.equal(Number(dataRows[0].row_count), 0);
+    const [historyRows] = await connection.query(
+      `SELECT COUNT(*) AS row_count FROM ${historyTable} WHERE timestamp = ?`,
+      [202612110002],
+    );
+    assert.equal(Number(historyRows[0].row_count), 0);
+  } finally {
+    await runner.close();
+    await connection.query(`DROP TABLE IF EXISTS ${probeTable}`);
+    await connection.query(`DROP TABLE IF EXISTS ${historyTable}`);
+    rmSync(migrationFolder, { recursive: true, force: true });
+  }
+});
+
+test('executes a multi-statement Core SQL migration using the pinned connection', async () => {
+  const migrationFolder = mkdtempSync(join(tmpdir(), 'msr-mysql-sql-migration-'));
+  const suffix = randomBytes(4).toString('hex');
+  const probeTable = `runner_sql_${suffix}`;
+  const historyTable = `schema_version_${suffix}`;
+  const migrationPath = join(migrationFolder, 'V202612110004_create_sql_probe.up.sql');
+  writeFileSync(migrationPath, [
+    `CREATE TABLE ${probeTable} (id INT PRIMARY KEY, value VARCHAR(32)) ENGINE=InnoDB;`,
+    `INSERT INTO ${probeTable} (id, value) VALUES (1, 'sql applied');`,
+  ].join('\n'));
+  const runner = await MySqlRunner.getInstance({
+    config: createConfig(migrationFolder, historyTable, testPort, testPassword),
+    logger: new SilentLogger(),
+    renderStrategy: new SilentRenderStrategy(),
+  });
+
+  try {
+    const result = await runner.migrate();
+    assert.equal(result.success, true, result.errors?.map((error) => String(error)).join('\n'));
+    const [rows] = await connection.query(`SELECT value FROM ${probeTable} WHERE id = 1`);
+    assert.equal(rows[0].value, 'sql applied');
+    const [historyRows] = await connection.query(`SELECT timestamp FROM ${historyTable}`);
+    assert.equal(Number(historyRows[0].timestamp), 202612110004);
+  } finally {
+    await runner.close();
+    await connection.query(`DROP TABLE IF EXISTS ${probeTable}`);
+    await connection.query(`DROP TABLE IF EXISTS ${historyTable}`);
+    rmSync(migrationFolder, { recursive: true, force: true });
+  }
+});
+
+test('fails runner initialization for invalid credentials on the disposable MySQL service', async () => {
+  const config = createConfig(process.cwd(), `schema_version_bad_${randomBytes(3).toString('hex')}`, testPort, 'wrong-password');
+
+  await assert.rejects(MySqlRunner.getInstance({ config }), /Could not connect to MySQL/);
+});
+
+function createConfig(folder, tableName, mysqlPort, mysqlPassword) {
+  const config = new MySqlConfig();
+  Object.assign(config, {
+    host: '127.0.0.1',
+    port: mysqlPort,
+    database: databaseName,
+    user: databaseName,
+    password: mysqlPassword,
+    folder,
+    tableName,
+  });
+  return config;
+}

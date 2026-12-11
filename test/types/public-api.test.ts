@@ -1,19 +1,16 @@
-import { Config, type IDB, type IRunnerOptions } from '@migration-script-runner/core';
-import type { MySqlRunnerOptions } from '@migration-script-runner/mysql';
+import { MySqlConfig, MySqlRunner, type MySqlRunnerOptions } from '@migration-script-runner/mysql';
+import type { RowDataPacket } from 'mysql2/promise';
+import type { MySqlDB } from '@migration-script-runner/mysql';
 
-interface TestDatabase extends IDB {
-  ping(): Promise<void>;
+const options: MySqlRunnerOptions = { config: new MySqlConfig() };
+const runnerFactory: (options: MySqlRunnerOptions) => Promise<MySqlRunner> = MySqlRunner.getInstance;
+
+void options;
+void runnerFactory;
+
+async function queryRows(db: MySqlDB): Promise<RowDataPacket[]> {
+  const [rows] = await db.query('SELECT 1');
+  return rows;
 }
 
-class TestConfig extends Config {
-  endpoint?: string;
-}
-
-const coreOptions: IRunnerOptions<TestDatabase, TestConfig> = {
-  config: new TestConfig(),
-};
-
-const mysqlOptions: MySqlRunnerOptions<TestDatabase, TestConfig> = coreOptions;
-const roundTrip: IRunnerOptions<TestDatabase, TestConfig> = mysqlOptions;
-
-void roundTrip;
+void queryRows;
