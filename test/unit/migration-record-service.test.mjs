@@ -10,6 +10,7 @@ import { MySqlConfigLoader } from '../../dist/service/MySqlConfigLoader.js';
 class StubDatabase {
   calls = [];
   tableCount = 0;
+  emptyTableRows = false;
   columns = [];
   records = [];
 
@@ -17,6 +18,7 @@ class StubDatabase {
     this.calls.push({ sql, values });
 
     if (sql.includes('information_schema.tables')) {
+      if (this.emptyTableRows) return [[], []];
       return [[{ table_count: this.tableCount }], []];
     }
     if (sql.includes('information_schema.columns')) {
@@ -110,6 +112,9 @@ test('schema history creates a validated InnoDB table and reports existing table
 
   db.tableCount = 1;
   assert.equal(await service.createTable('schema_version'), false);
+
+  db.emptyTableRows = true;
+  assert.equal(await service.isInitialized('schema_version'), false);
 });
 
 test('schema history validates all Core columns and timestamp primary key', async () => {
@@ -145,18 +150,31 @@ test('schema history rejects unsafe identifiers and maps history records in orde
       result: 'done',
       checksum: 'a'.repeat(64),
     },
+    {
+      timestamp: '202612110002',
+      name: 'V202612110002_no_optional_metadata.js',
+      username: 'tester',
+      started_at: '1765411200030',
+      finished_at: '1765411200040',
+      result: null,
+      checksum: null,
+    },
   ];
   const config = new MySqlConfig();
   const service = new MigrationRecordService(db, config);
 
   await assert.rejects(service.createTable('schema_version; DROP TABLE users'), TypeError);
 
-  const [migration] = await service.migrationRecords.getAllExecuted();
+  const migrations = await service.migrationRecords.getAllExecuted();
+  const [migration] = migrations;
   assert.equal(migration.timestamp, 202612110001);
   assert.equal(migration.username, 'tester');
   assert.equal(migration.startedAt, 1765411200000);
   assert.equal(migration.result, 'done');
   assert.equal(migration.checksum, 'a'.repeat(64));
+  const migrationWithoutOptionalMetadata = migrations[1];
+  assert.equal(migrationWithoutOptionalMetadata.result, undefined);
+  assert.equal(migrationWithoutOptionalMetadata.checksum, undefined);
 
   const details = {
     timestamp: 202612110002,
@@ -177,6 +195,15 @@ test('schema history rejects unsafe identifiers and maps history records in orde
     details.result,
     details.checksum,
   ]);
+
+  await service.migrationRecords.save({
+    timestamp: 202612110005,
+    name: 'V202612110005_missing_optional_metadata.js',
+    startedAt: 1765411200050,
+    finishedAt: 1765411200060,
+  });
+  assert.equal(db.calls.at(-1).values[5], null);
+  assert.equal(db.calls.at(-1).values[6], null);
 
   await service.migrationRecords.remove(details.timestamp);
   assert.match(db.calls.at(-1).sql, /DELETE FROM `schema_version` WHERE timestamp = \?/);

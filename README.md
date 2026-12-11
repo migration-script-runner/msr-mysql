@@ -20,9 +20,12 @@ npm run build
 npm run lint
 npm run typecheck
 npm test
+npm run test:coverage
 ```
 
 `npm test` cleans and builds the package, runs lint and type checks, unit tests, harness cleanup tests, public API type tests, and package smoke tests.
+
+`npm run test:coverage` runs that same local suite under c8 and enforces 85% line, statement, and function coverage plus 80% branch coverage. The pre-commit hook runs this command. Coverage is measured against TypeScript source using source maps. `src/interface/MySqlDB.ts` is excluded because it contains only a TypeScript interface and produces no executable JavaScript. Coverage artifacts are written to the ignored `coverage/` directory. GitHub Actions runs the test suites without a coverage percentage gate; the local threshold is intended to catch regressions while the suite grows, not to require 100% coverage.
 
 The separate `npm run test:integration` command requires Docker Engine and Docker Compose. It starts the pinned MySQL 8.4.13 service with test-only credentials, then tests the connection, schema history, migration success, failed DML rollback, connection failure, listing, and validation before removing the container and volume. See [CONTRIBUTING.md](CONTRIBUTING.md) for manual start and stop commands.
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { URL } from 'node:url';
 import { TransactionMode } from '@migration-script-runner/core';
-import { MySqlHandler, MySqlRunner } from '../../dist/index.js';
+import { MySqlConfig, MySqlHandler, MySqlRunner } from '../../dist/index.js';
 import { MySqlConfigLoader } from '../../dist/service/MySqlConfigLoader.js';
 import { getPackageVersion } from '../../dist/util/packageVersion.js';
 
@@ -44,3 +44,46 @@ test('runner rejects loaded PER_BATCH mode before credential validation or netwo
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('handler rejects malformed connection settings before opening a MySQL pool', async () => {
+  const missingCredentials = new MySqlConfig();
+  await assert.rejects(
+    MySqlHandler.connect(missingCredentials),
+    (error) => error instanceof TypeError
+      && error.message === 'MySQL host, database, user, and password are required.'
+  );
+
+  const invalidPort = createConnectionConfig();
+  invalidPort.port = 65536;
+  await assert.rejects(
+    MySqlHandler.connect(invalidPort),
+    (error) => error instanceof RangeError
+      && error.message === 'MySQL port must be an integer from 1 to 65535.'
+  );
+
+  const invalidConnectionLimit = createConnectionConfig();
+  invalidConnectionLimit.connectionLimit = 0;
+  await assert.rejects(
+    MySqlHandler.connect(invalidConnectionLimit),
+    (error) => error instanceof RangeError
+      && error.message === 'MySQL connectionLimit must be a positive integer.'
+  );
+
+  const invalidTimeout = createConnectionConfig();
+  invalidTimeout.connectTimeout = 0;
+  await assert.rejects(
+    MySqlHandler.connect(invalidTimeout),
+    (error) => error instanceof RangeError
+      && error.message === 'MySQL connectTimeout must be a positive integer.'
+  );
+});
+
+function createConnectionConfig() {
+  const config = new MySqlConfig();
+  Object.assign(config, {
+    database: 'test_database',
+    user: 'test_user',
+    password: 'test_password',
+  });
+  return config;
+}

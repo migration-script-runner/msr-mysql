@@ -21,7 +21,7 @@ test('npm pack includes build output and package documentation', () => {
   const npmTemp = mkdtempSync(join(tmpdir(), 'msr-mysql-package-smoke-'));
 
   try {
-    const output = execFileSync('npm', ['pack', '--dry-run', '--json', '--cache', npmTemp], { encoding: 'utf8' });
+    const output = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts', '--cache', npmTemp], { encoding: 'utf8' });
     const [pack] = JSON.parse(output);
     const packedPaths = new Set(pack.files.map(({ path }) => path));
 

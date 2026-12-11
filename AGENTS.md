@@ -15,7 +15,7 @@ Recheck the repository as it evolves; do not infer features or tooling from anot
 - Keep changes focused on the requested work.
 - Before changing or documenting behavior, inspect the implementation and configuration that exist in this checkout.
 - Do not claim that an adapter feature, API, installation method, command, test suite, CI check, database compatibility, or documentation site exists unless the corresponding files and behavior are present and verified.
-- When implementation and its tooling are added, use the repository's actual test and documentation setup. `npm test` includes build, lint, type checks, unit, harness, public API, and package smoke tests; `npm run test:integration` requires the isolated Docker service. Do not assume commands or coverage thresholds from another repository.
+- When implementation and its tooling are added, use the repository's actual test and documentation setup. `npm test` includes build, lint, type checks, unit, harness, public API, and package smoke tests; `npm run test:integration` requires the isolated Docker service. `npm run test:coverage` runs the local suite with c8 and enforces the thresholds in `.c8rc.json`; the pre-commit hook runs that command. GitHub Actions does not enforce a coverage percentage. Do not assume commands or coverage thresholds from another repository.
 - Update documentation when verified user-facing behavior changes. Avoid adding examples that depend on APIs or commands not present here.
 - Avoid editing generated files when build tooling is introduced; verify their generated status from the repository configuration first.
 
