@@ -22,6 +22,7 @@
     "README.md"
   ],
   "scripts": {
+    "prepare": "husky",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc -p tsconfig.json",
     "lint": "eslint src test",
@@ -31,6 +32,8 @@
     "test:unit": "node --test test/unit/*.test.mjs",
     "test:types": "tsc --noEmit -p tsconfig.type-tests.json",
     "test:package": "node --test test/package-smoke.test.mjs",
+    "test:coverage": "c8 npm run test:coverage:suites",
+    "test:coverage:suites": "npm test && npm run test:integration",
     "integration:up": "node test/integration/mysql-harness.mjs up",
     "integration:down": "node test/integration/mysql-harness.mjs down",
     "test:integration": "node test/integration/mysql-harness.mjs test"
@@ -52,9 +55,19 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.5",
+    "c8": "^11.0.0",
     "eslint": "^10.15.0",
+    "husky": "^9.1.7",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "c8": {
+      "test-exclude": {
+        "glob": "14.0.6",
+        "minimatch": "11.0.12"
+      }
+    }
   },
   "repository": {
     "type": "git",

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import process from 'node:process';
-import { URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 import mysql from 'mysql2/promise';
 import { SilentLogger, SilentRenderStrategy } from '@migration-script-runner/core';
 import { MySqlConfig, MySqlRunner } from '../../dist/index.js';
@@ -224,11 +225,112 @@ test('executes a multi-statement Core SQL migration using the pinned connection'
   }
 });
 
+test('runs a migration through the CLI using explicit flags and MySQL environment settings', async () => {
+  const migrationCases = [
+    {
+      name: 'flags',
+      endpointArgs: ['--host', '127.0.0.1', '--database', databaseName, '--user', databaseName],
+      endpointEnv: {},
+    },
+    {
+      name: 'environment',
+      endpointArgs: [],
+      endpointEnv: {
+        MYSQL_HOST: '127.0.0.1',
+        MYSQL_DATABASE: databaseName,
+        MYSQL_USER: databaseName,
+      },
+    },
+    {
+      name: 'config-file-password',
+      endpointArgs: ['--host', '127.0.0.1', '--database', databaseName, '--user', databaseName],
+      endpointEnv: { MYSQL_PASSWORD: '' },
+      config: { password: testPassword },
+    },
+  ];
+
+  for (const migrationCase of migrationCases) {
+    await runCliMigration(migrationCase);
+  }
+});
+
+test('CLI rejects a missing password before attempting a database connection', () => {
+  assert.throws(
+    () => execFileSync(process.execPath, [
+      fileURLToPath(new URL('../../dist/cli.js', import.meta.url)),
+      '--host', '127.0.0.1',
+      '--port', String(testPort),
+      '--database', databaseName,
+      '--user', databaseName,
+      '--logger', 'silent',
+      'migrate',
+    ], {
+      env: { ...process.env, MYSQL_PASSWORD: '' },
+      encoding: 'utf8',
+      timeout: 30_000,
+    }),
+    (error) => {
+      assert.equal(error.status, 3);
+      assert.match(error.stderr, /MySQL host, database, user, and password are required/);
+      return true;
+    },
+  );
+});
+
 test('fails runner initialization for invalid credentials on the disposable MySQL service', async () => {
   const config = createConfig(process.cwd(), `schema_version_bad_${randomBytes(3).toString('hex')}`, testPort, 'wrong-password');
 
   await assert.rejects(MySqlRunner.getInstance({ config }), /Could not connect to MySQL/);
 });
+
+async function runCliMigration({ name: caseName, endpointArgs, endpointEnv, config }) {
+  const migrationFolder = mkdtempSync(join(tmpdir(), `msr-mysql-cli-${caseName}-`));
+  const suffix = randomBytes(4).toString('hex');
+  const probeTable = `cli_probe_${suffix}`;
+  const historyTable = `cli_history_${suffix}`;
+  const migrationPath = join(migrationFolder, 'V202612110005_cli_probe.js');
+  const configPath = join(migrationFolder, 'mysql-config.json');
+  const source = `Object.defineProperty(exports, '__esModule', { value: true });
+  exports.default = class CliProbe {
+    async up(db) {
+      await db.query('CREATE TABLE ${probeTable} (id INT PRIMARY KEY, value VARCHAR(32)) ENGINE=InnoDB');
+      await db.query('INSERT INTO ${probeTable} (id, value) VALUES (?, ?)', [1, '${caseName}']);
+      return 'CLI migration applied';
+    }
+  };`;
+  writeFileSync(migrationPath, source);
+  if (config) writeFileSync(configPath, JSON.stringify(config));
+
+  try {
+    execFileSync(process.execPath, [
+      fileURLToPath(new URL('../../dist/cli.js', import.meta.url)),
+      '--port', String(testPort),
+      '--folder', migrationFolder,
+      '--table-name', historyTable,
+      '--logger', 'silent',
+      ...(config ? ['--config-file', configPath] : []),
+      ...endpointArgs,
+      'migrate',
+    ], {
+      env: {
+        ...process.env,
+        ...endpointEnv,
+        MYSQL_PASSWORD: testPassword,
+      },
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+
+    const [rows] = await connection.query(`SELECT value FROM ${probeTable} WHERE id = 1`);
+    assert.equal(rows[0]?.value, caseName);
+    const [historyRows] = await connection.query(`SELECT name FROM ${historyTable}`);
+    assert.equal(historyRows[0]?.name, 'V202612110005_cli_probe.js');
+  } finally {
+    await connection.query(`DROP TABLE IF EXISTS ${probeTable}`);
+    await connection.query(`DROP TABLE IF EXISTS ${historyTable}`);
+    rmSync(migrationFolder, { recursive: true, force: true });
+  }
+}
 
 function createConfig(folder, tableName, mysqlPort, mysqlPassword) {
   const config = new MySqlConfig();
