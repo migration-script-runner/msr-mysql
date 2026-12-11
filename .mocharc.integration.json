@@ -1,0 +1,8 @@
+{
+  "extensions": ["ts"],
+  "spec": ["test/integration/**/*.test.ts"],
+  "require": ["ts-node/register"],
+  "timeout": 30000,
+  "color": true,
+  "exit": true
+}

@@ -2,7 +2,7 @@
 
 import { createCLI } from '@migration-script-runner/core';
 import type { Command } from 'commander';
-import process from 'node:process';
+import { argv, env } from 'node:process';
 import { MySqlRunner } from './MySqlRunner';
 import { MySqlConfig } from './model/MySqlConfig';
 import type { MySqlDB } from './interface/MySqlDB';
@@ -28,23 +28,23 @@ const program = createCLI<MySqlDB, MySqlRunner, MySqlConfig>({
   },
   extendFlags: (config, flags) => {
     if (typeof flags.host === 'string') config.host = flags.host;
-    else if (process.env.MYSQL_HOST) config.host = process.env.MYSQL_HOST;
+    else if (env.MYSQL_HOST) config.host = env.MYSQL_HOST;
     if (typeof flags.port === 'number') config.port = flags.port;
     if (typeof flags.database === 'string') config.database = flags.database;
-    else if (process.env.MYSQL_DATABASE) config.database = process.env.MYSQL_DATABASE;
+    else if (env.MYSQL_DATABASE) config.database = env.MYSQL_DATABASE;
     if (typeof flags.user === 'string') config.user = flags.user;
-    else if (process.env.MYSQL_USER) config.user = process.env.MYSQL_USER;
+    else if (env.MYSQL_USER) config.user = env.MYSQL_USER;
   },
   createRunner: async (config, cliOptions) => {
     const mysqlConfig = Object.assign(new MySqlConfig(), config);
-    mysqlConfig.password = mysqlConfig.password || process.env.MYSQL_PASSWORD || '';
+    mysqlConfig.password = mysqlConfig.password || env.MYSQL_PASSWORD || '';
     return MySqlRunner.getInstance({ config: mysqlConfig, ...cliOptions });
   },
 });
 
 removeUnsupportedCoreCommands(program);
 
-program.parse(process.argv);
+program.parse(argv);
 
 function removeUnsupportedCoreCommands(command: Command): void {
   const unsupportedCommands = new Set(['backup', 'lock:status', 'lock:release']);

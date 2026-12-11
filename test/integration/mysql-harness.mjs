@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -103,11 +103,24 @@ function recoveryCommand(projectName, envFile, temporaryDirectory) {
 }
 
 function runIntegrationTest(port, password) {
-  const result = spawnSync(process.execPath, ['--test', 'test/integration/mysql-harness.test.mjs'], {
+  const mochaPath = join(repositoryRoot, 'node_modules', 'mocha', 'bin', 'mocha.js');
+  const coverageEnabled = process.env.MSR_MYSQL_INTEGRATION_COVERAGE === '1';
+  const commandArgs = coverageEnabled
+    ? [
+      join(repositoryRoot, 'node_modules', 'nyc', 'bin', 'nyc.js'),
+      '--no-clean',
+      process.execPath,
+      mochaPath,
+      '--config',
+      '.mocharc.integration.json',
+    ]
+    : [mochaPath, '--config', '.mocharc.integration.json'];
+  const result = spawnSync(process.execPath, commandArgs, {
     cwd: repositoryRoot,
     encoding: 'utf8',
     env: {
-      PATH: process.env.PATH ?? '',
+      PATH: `${join(repositoryRoot, 'node_modules', '.bin')}${delimiter}${process.env.PATH ?? ''}`,
+      TS_NODE_PROJECT: 'tsconfig.test.json',
       MSR_MYSQL_TEST_PORT: String(port),
       MSR_MYSQL_TEST_PASSWORD: password,
     },

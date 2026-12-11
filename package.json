@@ -26,14 +26,16 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc -p tsconfig.json",
     "lint": "eslint src test .github/scripts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && npm run lint && npm run typecheck && npm run test:harness && npm run test:unit && npm run test:types && npm run test:package",
-    "test:harness": "node --test test/integration/mysql-harness-cleanup.test.mjs",
-    "test:unit": "node --test test/unit/*.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && npm run lint && npm run typecheck && npm run test:scripts && npm run test:unit && npm run test:integration && npm run test:types && npm run test:package",
+    "test:scripts": "node --test test/scripts/pr-title-validation.test.mjs test/scripts/mysql-harness-cleanup.test.mjs",
+    "test:unit": "TS_NODE_PROJECT=tsconfig.test.json mocha --config .mocharc.json",
     "test:types": "tsc --noEmit -p tsconfig.type-tests.json",
-    "test:package": "node --test test/package-smoke.test.mjs",
-    "test:coverage": "c8 npm run test:coverage:suites",
-    "test:coverage:suites": "npm test && npm run test:integration",
+    "test:package": "node --test test/scripts/package-smoke.test.mjs",
+    "test:coverage:unit": "TS_NODE_PROJECT=tsconfig.test.json nyc mocha --config .mocharc.json",
+    "test:coverage:integration": "MSR_MYSQL_INTEGRATION_COVERAGE=1 nyc --no-clean node test/integration/mysql-harness.mjs test",
+    "test:coverage": "npm run build && npm run lint && npm run typecheck && npm run test:scripts && npm run test:types && npm run test:package && npm run test:coverage:unit && npm run test:coverage:integration && nyc report",
+    "test:coverage:strict": "npm run build && npm run lint && npm run typecheck && npm run test:scripts && npm run test:types && npm run test:package && npm run test:coverage:unit && npm run test:coverage:integration && nyc --check-coverage --lines 100 --statements 100 --functions 100 --branches 100 report",
     "integration:up": "node test/integration/mysql-harness.mjs up",
     "integration:down": "node test/integration/mysql-harness.mjs down",
     "test:integration": "node test/integration/mysql-harness.mjs test"
@@ -54,20 +56,17 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
     "@types/node": "^22.20.5",
-    "c8": "^11.0.0",
+    "chai": "^4.5.0",
     "eslint": "^10.15.0",
     "husky": "^9.1.7",
+    "mocha": "^12.0.3",
+    "nyc": "^18.0.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0"
-  },
-  "overrides": {
-    "c8": {
-      "test-exclude": {
-        "glob": "14.0.6",
-        "minimatch": "11.0.12"
-      }
-    }
   },
   "repository": {
     "type": "git",

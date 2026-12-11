@@ -1,0 +1,7 @@
+{
+  "extensions": ["ts"],
+  "spec": ["test/unit/**/*.test.ts"],
+  "require": ["ts-node/register"],
+  "color": true,
+  "exit": true
+}

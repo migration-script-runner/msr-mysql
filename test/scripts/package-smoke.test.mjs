@@ -7,7 +7,7 @@ import process from 'node:process';
 import test from 'node:test';
 import { URL } from 'node:url';
 
-const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 test('package metadata exposes the intended CommonJS package entry points', () => {
   assert.equal(packageJson.type, 'commonjs');
