@@ -11,7 +11,7 @@ npm ci
 npm test
 ```
 
-`npm test` performs a clean TypeScript build, lint, type checking, public API type tests, and package smoke tests. The individual commands are also available as `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:types`, and `npm run test:package`.
+`npm test` performs a clean TypeScript build, lint, type checking, harness cleanup tests, public API type tests, and package smoke tests. The individual commands are also available as `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:harness`, `npm run test:types`, and `npm run test:package`.
 
 ## Isolated MySQL integration environment
 
@@ -30,7 +30,13 @@ npm run integration:up
 npm run integration:down
 ```
 
-The manual environment permits one active stack per checkout. The generated `.msr-mysql-integration.env` file contains only one-use test passwords, is ignored by Git, and is removed by the down command. If you need to connect a local MySQL client, use the loopback port printed by `integration:up` and the generated values in that file; do not reuse or share them. Each test starts with a freshly applied fixture and drops its table afterward; the automated command also removes the isolated volume. The smoke test checks MySQL 8.4 and fixture execution, but does not exercise MSR migration-runner behavior; adapter behavior tests belong with the implementation in issue #7. MariaDB remains an unverified compatibility goal. The repository still has no CI workflows, documentation site, or pre-commit hook; CI configuration is tracked separately in issue #6.
+The manual environment permits one active stack per checkout. The generated `.msr-mysql-integration.env` file contains only one-use test passwords, is ignored by Git, and is removed by the down command after successful cleanup. If you need to connect a local MySQL client, use the loopback port printed by `integration:up` and the generated values in that file; do not reuse or share them. Each test starts with a freshly applied fixture and drops its table afterward; the automated command also removes the isolated volume. The smoke test checks MySQL 8.4.13 and fixture execution, but does not exercise MSR migration-runner behavior; adapter behavior tests belong with the implementation in issue #7. MariaDB remains an unverified compatibility goal.
+
+## Continuous integration and publishing
+
+The [CI workflow](.github/workflows/ci.yml) runs `npm ci`, `npm test`, and `npm run test:integration` on Node.js 22, 24, and 26 for pull requests to `main` and pushes to `main`. The [security workflow](.github/workflows/security.yml) audits production dependencies on those events and weekly. The [PR validation workflow](.github/workflows/pr-validation.yml) requires titles in the `#<issue number>: <imperative title>` format. Workflows use read-only repository permissions for validation; integration credentials are generated locally for each disposable test run.
+
+There is no documentation site or docs build/link-check tool in this repository yet, so no docs workflow is configured. The [npm publishing workflow](.github/workflows/npm-publish.yml) is tag-triggered, accepts only a `v<package version>` tag on a commit reachable from `main`, runs the release test matrix, and publishes with npm trusted publishing/provenance. Before publishing, a maintainer must configure the npm trusted publisher for this repository and workflow filename. No long-lived npm token is used.
 
 ## Issues and pull requests
 

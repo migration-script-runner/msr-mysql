@@ -1,0 +1,28 @@
+name: PR title validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Validate pull request title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate issue-linked title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if [[ "$PR_AUTHOR" == "dependabot[bot]" ]]; then
+            echo 'Skipping title format validation for Dependabot-generated titles.'
+            exit 0
+          fi
+          if [[ ! "$PR_TITLE" =~ ^#[1-9][0-9]*:\ .+[^[:space:]]$ ]]; then
+            echo 'PR title must use #<positive issue number>: <imperative title> with no trailing whitespace.' >&2
+            exit 1
+          fi
