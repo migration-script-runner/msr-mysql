@@ -1,0 +1,23 @@
+name: PR title validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Validate pull request title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate issue-linked title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$PR_TITLE" =~ ^#[0-9]+:\ .+ ]]; then
+            echo 'PR title must use #<issue number>: <imperative title>.' >&2
+            exit 1
+          fi

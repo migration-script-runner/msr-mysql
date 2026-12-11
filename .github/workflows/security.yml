@@ -1,0 +1,33 @@
+name: Security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-audit:
+    name: Audit production dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the event revision
+        uses: actions/checkout@v7
+        with:
+          # Audit the PR merge ref's lockfile; this job executes no package scripts and has no secrets.
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          package-manager-cache: false
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
