@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -37,3 +36,19 @@ jobs:
 
       - name: Run package and MySQL integration checks
         run: npm run test:coverage
+
+      - name: Preserve LCOV report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-lcov-${{ matrix.node-version }}
+          path: coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ github.token }}
+          file: coverage/lcov.info
+        continue-on-error: true
