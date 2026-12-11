@@ -30,7 +30,7 @@ npm run integration:up
 npm run integration:down
 ```
 
-The manual environment permits one active stack per checkout. The generated `.msr-mysql-integration.env` file contains only one-use test passwords, is ignored by Git, and is removed by the down command after successful cleanup. If you need to connect a local MySQL client, use the loopback port printed by `integration:up` and the generated values in that file; do not reuse or share them. Each test starts with a freshly applied fixture and drops its table afterward; the automated command also removes the isolated volume. The integration suite checks MySQL 8.4.13 and exercises Core migrations, schema history, transaction rollback for failed DML, connection failure, listing, and validation. It does not establish MariaDB compatibility.
+The manual environment permits one active stack per checkout. The generated `.msr-mysql-integration.env` file contains only one-use test passwords, is ignored by Git, and is removed by the down command after successful cleanup. If you need to connect a local MySQL client, use the loopback port printed by `integration:up` and the generated values in that file; do not reuse or share them. Each test starts with a freshly applied fixture and drops its table afterward; the automated command also removes the isolated volume. The integration suite checks MySQL 8.4.13 through the adapter runner and its connection-check path, verifies real migration data and schema-history fields, proves that a second run is a no-op, and checks rollback of failed transactional DML. CLI/config tests and connection-failure coverage remain in the suite. It does not claim that MySQL DDL is rolled back or establish MariaDB compatibility.
 
 ## Adapter behavior and limits
 

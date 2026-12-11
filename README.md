@@ -4,7 +4,7 @@ MSR MySQL is a MySQL adapter for Migration Script Runner (MSR). MariaDB compatib
 
 ## Project status
 
-The initial adapter path is implemented: the package exports `MySqlRunnerOptions`, `MySqlConfig`, `MySqlDB`, `MySqlRunner`, and its MySQL handler, database, and schema-history services. It uses mysql2's Promise API and MSR Core 1.0.0. The integration suite exercises migrations against a disposable MySQL 8.4.13 instance. The package has not been published. MySQL 8.4 is the required support target; compatibility claims depend on the project checks passing. MariaDB is an unverified goal, and MySQL 9.7 remains a research focus.
+The initial adapter path is implemented: the package exports `MySqlRunnerOptions`, `MySqlConfig`, `MySqlDB`, `MySqlRunner`, and its MySQL handler, database, and schema-history services. It uses mysql2's Promise API and MSR Core 1.0.0. The integration suite exercises the runner and its connection check against a disposable MySQL 8.4.13 instance, verifies migration data/history, repeat-run idempotency, and transactional DML rollback. The package has not been published. MySQL 8.4 is the required support target; compatibility claims depend on the project checks passing. MariaDB is an unverified goal, and MySQL 9.7 remains a research focus.
 
 The adapter currently supports one runner per database at a time. It has no adapter-managed backup or distributed migration lock. A per-migration transaction can roll back transactional DML on InnoDB when the migration contains no implicit-commit statement. MySQL DDL implicitly commits, so DDL and mixed DDL/DML migrations are not atomic as a whole. Inspect and repair the database before retrying a migration that failed after DDL.
 
