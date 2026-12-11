@@ -13,16 +13,19 @@ jobs:
     name: Validate pull request title
     runs-on: ubuntu-latest
     steps:
+      - name: Check out the trusted base revision
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+
       - name: Validate issue-linked title format
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: |
-          if [[ "$PR_AUTHOR" == "dependabot[bot]" ]]; then
-            echo 'Skipping title format validation for Dependabot-generated titles.'
-            exit 0
-          fi
-          if [[ ! "$PR_TITLE" =~ ^#[1-9][0-9]*:\ .+[^[:space:]]$ ]]; then
-            echo 'PR title must use #<positive issue number>: <imperative title> with no trailing whitespace.' >&2
-            exit 1
-          fi
+        run: node .github/scripts/validate-pr-title.mjs
