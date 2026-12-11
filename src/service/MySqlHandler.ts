@@ -36,7 +36,7 @@ export class MySqlHandler implements IDatabaseMigrationHandler<MySqlDB> {
 
   /** Return the adapter's display name. */
   getName(): string {
-    return 'MSR MySQL Handler';
+    return 'MSR MySQL Runner';
   }
 
   /** Return the adapter package version. */

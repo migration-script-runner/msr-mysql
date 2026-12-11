@@ -11,7 +11,8 @@ import { getPackageVersion } from '../../dist/util/packageVersion.js';
 
 const packageMetadata = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
-test('handler version follows package.json', async () => {
+test('handler uses the standard adapter name and package version', () => {
+  assert.equal(MySqlHandler.prototype.getName.call({}), 'MSR MySQL Runner');
   assert.equal(getPackageVersion(), packageMetadata.version);
   assert.equal(MySqlHandler.prototype.getVersion.call({}), packageMetadata.version);
 });
