@@ -1,14 +1,18 @@
 # MSR MySQL
 
-MSR MySQL is an early-stage project intended to provide a MySQL adapter for Migration Script Runner (MSR). MariaDB compatibility is an unverified goal; this repository does not currently establish or demonstrate it.
+MSR MySQL is a MySQL adapter for Migration Script Runner (MSR). MariaDB compatibility is an unverified goal; this repository does not currently establish or demonstrate it.
 
 ## Project status
 
-This repository is an early development scaffold. Its only public TypeScript API is `MySqlRunnerOptions`, a type-only generic alias to Core v1.0 `IRunnerOptions` using Core's generic `IDB` and `Config` types. The package does not yet implement a MySQL connection, configuration, or runner and is not ready for use. It has a compile-time API test and an isolated MySQL 8.4 connection/fixture integration smoke test, but no adapter behavior tests, documentation site, or CI workflows.
+The initial adapter path is implemented: the package exports `MySqlRunnerOptions`, `MySqlConfig`, `MySqlDB`, `MySqlRunner`, and its MySQL handler, database, and schema-history services. It uses mysql2's Promise API and MSR Core 1.0.0. The integration suite exercises migrations against a disposable MySQL 8.4.13 instance. The package has not been published. MySQL 8.4 is the required support target; compatibility claims depend on the project checks passing. MariaDB is an unverified goal, and MySQL 9.7 remains a research focus.
+
+The adapter currently supports one runner per database at a time. It has no adapter-managed backup or distributed migration lock. A per-migration transaction can roll back transactional DML on InnoDB when the migration contains no implicit-commit statement. MySQL DDL implicitly commits, so DDL and mixed DDL/DML migrations are not atomic as a whole. Inspect and repair the database before retrying a migration that failed after DDL.
+
+The adapter applies `PER_MIGRATION` transactions, one commit attempt, `RollbackStrategy.NONE`, `BackupMode.MANUAL`, and disabled locking by default. These settings are validated before connecting: requesting another transaction mode, retry count, backup/rollback strategy, or enabled locking fails fast because the corresponding behavior is not implemented here.
 
 ## Development setup
 
-Use Node.js 22 LTS for local development. The package runtime floor follows MSR Core (`>=22.0.0`); the current lint toolchain requires Node.js `>=22.13.0`.
+Use Node.js 22 or newer for local development. The package runtime floor follows MSR Core (`>=22.0.0`); CI tests Node.js 22, 24, and 26.
 
 ```sh
 npm ci
@@ -18,9 +22,36 @@ npm run typecheck
 npm test
 ```
 
-`npm test` cleans and builds the public entry point, runs lint and type checks, compiles a focused compatibility type test through the package export, and checks the package metadata and packed files. Runtime unit and adapter migration tests will be added with the implementation.
+`npm test` cleans and builds the package, runs lint and type checks, unit tests, harness cleanup tests, public API type tests, and package smoke tests.
 
-The separate `npm run test:integration` command requires Docker Engine and Docker Compose. It starts a disposable MySQL 8.4 service, runs a connection and SQL-fixture smoke test, then removes the container and volume. See [CONTRIBUTING.md](CONTRIBUTING.md) for manual start and stop commands.
+The separate `npm run test:integration` command requires Docker Engine and Docker Compose. It starts the pinned MySQL 8.4.13 service with test-only credentials, then tests the connection, schema history, migration success, failed DML rollback, connection failure, listing, and validation before removing the container and volume. See [CONTRIBUTING.md](CONTRIBUTING.md) for manual start and stop commands.
+
+## Using the adapter
+
+The package is not yet published. Once installed from npm, configure a runner and close its pool when finished:
+
+```ts
+import { MySqlConfig, MySqlRunner } from '@migration-script-runner/mysql';
+
+const config = new MySqlConfig();
+config.host = process.env.MYSQL_HOST ?? config.host;
+config.database = process.env.MYSQL_DATABASE ?? '';
+config.user = process.env.MYSQL_USER ?? '';
+config.password = process.env.MYSQL_PASSWORD ?? '';
+config.folder = './migrations';
+
+const runner = await MySqlRunner.getInstance({ config });
+try {
+  const result = await runner.migrate();
+  if (!result.success) throw new Error('Migration failed');
+} finally {
+  await runner.close();
+}
+```
+
+Migration scripts use Core's `IRunnableScript` contract. Keep migrations trusted, reviewable application code; mysql2 enables multiple statements so Core SQL migration files can execute. Do not build migration SQL from untrusted input. For the CLI, provide `MYSQL_PASSWORD` through the environment or a secret manager and run `msr-mysql migrate --host <host> --database <database> --user <user>`; never put a password in shell history or source control.
+
+The adapter creates the configured schema-history table with Core's required columns. It stores the Core millisecond timestamps as `BIGINT UNSIGNED` to preserve their numeric values and stores the optional SHA-256 or MD5 checksum in a 64-character column.
 
 ## Goals
 

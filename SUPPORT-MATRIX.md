@@ -1,6 +1,6 @@
 # MySQL support and v1.0.0 decisions
 
-**Checked:** 2026-12-09. This is the recommendation for issue [#2](https://github.com/migration-script-runner/msr-mysql/issues/2), not a current compatibility claim. As of 2026-12-11, this checkout has a package/toolchain and disposable MySQL 8.4 connection/fixture harness, but no adapter implementation or adapter behavior tests. Core source statements below were checked against `master` at `a42d5e067e2858b8a17e2131d56b359dc9ea680d` (2026-12-07).
+**Checked:** 2026-12-11. This is the support recommendation for issue [#2](https://github.com/migration-script-runner/msr-mysql). The initial adapter path now exists and is under validation; a public compatibility claim still depends on the MySQL 8.4.13 integration workflow passing on all configured Node lines. Core source statements below were checked against `master` at `a42d5e067e2858b8a17e2131d56b359dc9ea680d` (2026-12-07).
 
 ## Recommended v1.0.0 support matrix
 
@@ -47,7 +47,7 @@ No version in this table is supported by the adapter today. “Target” describ
 - Use a transaction for each migration. The guarantee is per migration for transactional DML only; DDL's implicit commits prevent an all-or-nothing guarantee for DDL or mixed DDL/DML migrations.
 - Lock renewal is a future Core goal, not an adapter v1.0.0 blocker. Until Core exposes a renewal contract, use an expiry longer than the expected longest migration and make no lease-protection claim for runs that exceed it.
 
-There is no unresolved owner decision blocking this support-policy note. Before claiming support, the implementation still needs an isolated MySQL 8.4 integration suite and a commit-path test for the pinned Core behavior. MySQL 9.7 research should be recorded separately and must not silently widen the published matrix. Check the v1.0 release date because Node 22 reaches EOL on 2027-04-30. `RollbackStrategy.NONE` remains the recommendation while the adapter provides no backup provider; this does not disable Core's per-migration transaction rollback for transactional DML.
+There is no unresolved owner decision blocking the implementation. The first adapter path includes an isolated MySQL 8.4.13 migration suite and uses Core's single commit attempt with `PER_MIGRATION`. MySQL 9.7 research should be recorded separately and must not silently widen the published matrix. Check the v1.0 release date because Node 22 reaches EOL on 2027-04-30. `RollbackStrategy.NONE` remains the default while the adapter provides no backup provider; this does not disable Core's per-migration transaction rollback for transactional DML. The adapter disables Core locking because it does not yet implement an `ILockingProvider`; until a lock-table provider is implemented and tested, require one migration runner per database.
 
 ## Sources checked
 
