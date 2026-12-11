@@ -116,6 +116,8 @@ test('runs a Core migration, records history, lists it, and validates it', async
   });
 
   try {
+    assert.equal(await runner.getHandler().db.checkConnection(), true);
+
     const result = await runner.migrate();
     if (!result.success) {
       const [schemaColumns] = await connection.query(
@@ -124,17 +126,55 @@ test('runs a Core migration, records history, lists it, and validates it', async
       );
       assert.fail(`${result.errors?.map((error) => String(error)).join('\n')}\n${JSON.stringify(schemaColumns)}`);
     }
+    assert.equal(result.executed.length, 1);
+    assert.equal(result.executed[0].name, 'V202612110001_create_runner_probe.js');
 
     const [dataRows] = await connection.query(`SELECT value FROM ${probeTable} WHERE id = 1`);
     assert.equal(dataRows[0].value, 'applied');
 
     const [historyRows] = await connection.query(
-      `SELECT timestamp, name, result, checksum FROM ${historyTable}`,
+      `SELECT timestamp, name, username, started_at, finished_at, result, checksum FROM ${historyTable}`,
     );
+    assert.equal(historyRows.length, 1);
     assert.equal(Number(historyRows[0].timestamp), 202612110001);
     assert.equal(historyRows[0].name, 'V202612110001_create_runner_probe.js');
+    assert.equal(typeof historyRows[0].username, 'string');
+    assert.notEqual(historyRows[0].username, '');
+    assert.ok(Number(historyRows[0].started_at) > 0);
+    assert.ok(Number(historyRows[0].finished_at) >= Number(historyRows[0].started_at));
     assert.equal(historyRows[0].result, 'runner migration applied');
     assert.match(historyRows[0].checksum, /^[a-f0-9]{64}$/);
+    const [historyColumns] = await connection.query(
+      'SELECT COLUMN_NAME AS column_name, DATA_TYPE AS data_type, COLUMN_KEY AS column_key FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? ORDER BY ordinal_position',
+      [historyTable],
+    );
+    assert.deepEqual(historyColumns.map((column) => column.column_name), [
+      'timestamp',
+      'name',
+      'username',
+      'started_at',
+      'finished_at',
+      'result',
+      'checksum',
+    ]);
+    assert.equal(historyColumns[0].data_type, 'bigint');
+    assert.equal(historyColumns[0].column_key, 'PRI');
+
+    const firstRunHistory = normalizeHistoryRows(historyRows);
+    const repeatedResult = await runner.migrate();
+    assert.equal(repeatedResult.success, true);
+    assert.deepEqual(repeatedResult.executed, []);
+
+    const [repeatedDataRows] = await connection.query(
+      `SELECT id, value FROM ${probeTable} ORDER BY id`,
+    );
+    assert.deepEqual(repeatedDataRows.map(({ id, value }) => ({ id, value })), [
+      { id: 1, value: 'applied' },
+    ]);
+    const [repeatedHistoryRows] = await connection.query(
+      `SELECT timestamp, name, username, started_at, finished_at, result, checksum FROM ${historyTable}`,
+    );
+    assert.deepEqual(normalizeHistoryRows(repeatedHistoryRows), firstRunHistory);
 
     const validation = await runner.validate();
     assert.deepEqual(validation.pending, []);
@@ -178,6 +218,11 @@ test('rolls back failed migration DML and does not write its history row', async
       migrationError = error;
     }
     assert.ok(migrationError || result?.success === false, 'the migration failure must be surfaced');
+    if (migrationError) {
+      assert.match(String(migrationError), /intentional migration failure/);
+    } else {
+      assert.match(result.errors?.map((error) => String(error)).join('\n') ?? '', /intentional migration failure/);
+    }
 
     const [dataRows] = await connection.query(`SELECT COUNT(*) AS row_count FROM ${probeTable}`);
     assert.equal(Number(dataRows[0].row_count), 0);
@@ -193,6 +238,18 @@ test('rolls back failed migration DML and does not write its history row', async
     rmSync(migrationFolder, { recursive: true, force: true });
   }
 });
+
+function normalizeHistoryRows(rows) {
+  return rows.map((row) => ({
+    timestamp: Number(row.timestamp),
+    name: row.name,
+    username: row.username,
+    startedAt: Number(row.started_at),
+    finishedAt: Number(row.finished_at),
+    result: row.result,
+    checksum: row.checksum,
+  }));
+}
 
 test('executes a multi-statement Core SQL migration using the pinned connection', async () => {
   const migrationFolder = mkdtempSync(join(tmpdir(), 'msr-mysql-sql-migration-'));
