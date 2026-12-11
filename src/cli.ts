@@ -7,12 +7,13 @@ import { MySqlRunner } from './MySqlRunner';
 import { MySqlConfig } from './model/MySqlConfig';
 import type { MySqlDB } from './interface/MySqlDB';
 import { MySqlConfigLoader } from './service/MySqlConfigLoader';
+import { getPackageVersion } from './util/packageVersion';
 
 /** MySQL adapter CLI using Core's standard migration commands. */
 const program = createCLI<MySqlDB, MySqlRunner, MySqlConfig>({
   name: 'msr-mysql',
   description: 'MySQL Migration Script Runner',
-  version: '1.0.0',
+  version: getPackageVersion(),
   config: {
     folder: './migrations',
     tableName: 'schema_version',

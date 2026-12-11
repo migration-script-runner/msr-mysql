@@ -45,3 +45,9 @@ test('compiled CLI exposes Core migration commands without connecting to MySQL',
   assert.doesNotMatch(help, /--password/);
   assert.doesNotMatch(help, /backup|lock:status|lock:release|--backup-mode|--no-lock/);
 });
+
+test('compiled CLI version matches package.json', () => {
+  const version = execFileSync(process.execPath, ['dist/cli.js', '--version'], { encoding: 'utf8' }).trim();
+
+  assert.equal(version, packageJson.version);
+});

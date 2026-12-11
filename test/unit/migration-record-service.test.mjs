@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { BackupMode, RollbackStrategy, TransactionMode } from '@migration-script-runner/core';
 import { MigrationRecordService, MySqlConfig } from '../../dist/index.js';
 import { MySqlConfigLoader } from '../../dist/service/MySqlConfigLoader.js';
 
@@ -31,11 +32,13 @@ class StubDatabase {
 test('MySqlConfig applies the selected per-migration safety defaults', () => {
   const config = new MySqlConfig();
 
-  assert.equal(config.transaction.mode, 'PER_MIGRATION');
+  assert.equal(config.transaction.mode, TransactionMode.PER_MIGRATION);
   assert.equal(config.transaction.retries, 1);
-  assert.equal(config.rollbackStrategy, 'none');
+  assert.equal(config.rollbackStrategy, RollbackStrategy.NONE);
+  assert.equal(config.backupMode, BackupMode.MANUAL);
   assert.equal(config.locking.enabled, false);
   assert.equal(config.duplicateTimestampMode, 'error');
+  assert.doesNotThrow(() => config.validateAdapterOptions());
 });
 
 test('CLI config loader applies file values over the MySQL safety defaults', () => {
@@ -50,10 +53,50 @@ test('CLI config loader applies file values over the MySQL safety defaults', () 
     assert.equal(loaded.transaction.mode, 'PER_MIGRATION');
     assert.equal(loaded.transaction.retries, 1);
     assert.equal(loaded.rollbackStrategy, 'none');
+    assert.equal(loaded.backupMode, BackupMode.MANUAL);
     assert.equal(loaded.locking.enabled, false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('MySqlConfigLoader preserves explicitly unsupported Core modes for fail-fast validation', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'msr-mysql-config-'));
+  const configFile = join(directory, 'mysql.config.json');
+  writeFileSync(configFile, JSON.stringify({
+    transaction: { mode: TransactionMode.PER_BATCH },
+    backupMode: BackupMode.FULL,
+    locking: { enabled: true },
+  }));
+
+  try {
+    const loaded = new MySqlConfigLoader().load({}, { configFile });
+
+    assert.equal(loaded.transaction.mode, TransactionMode.PER_BATCH);
+    assert.equal(loaded.backupMode, BackupMode.FULL);
+    assert.equal(loaded.locking.enabled, true);
+    assert.throws(() => loaded.validateAdapterOptions(), Error, 'MySQL supports only PER_MIGRATION transaction mode.');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('MySqlConfig rejects unsupported retry, locking, backup, and rollback settings', () => {
+  const config = new MySqlConfig();
+  config.transaction.retries = 2;
+  assert.throws(() => config.validateAdapterOptions(), RangeError, 'MySQL migration retries must be set to 1.');
+
+  config.transaction.retries = 1;
+  config.locking.enabled = true;
+  assert.throws(() => config.validateAdapterOptions(), Error, 'MySQL migration locking is not implemented by this adapter.');
+
+  config.locking.enabled = false;
+  config.backupMode = BackupMode.FULL;
+  assert.throws(() => config.validateAdapterOptions(), Error, 'MySQL backup and restore are not implemented by this adapter.');
+
+  config.backupMode = BackupMode.MANUAL;
+  config.rollbackStrategy = RollbackStrategy.BACKUP;
+  assert.throws(() => config.validateAdapterOptions(), Error, 'MySQL backup and restore are not implemented by this adapter.');
 });
 
 test('schema history creates a validated InnoDB table and reports existing tables', async () => {

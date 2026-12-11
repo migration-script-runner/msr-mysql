@@ -3,6 +3,7 @@ import type { MySqlDB } from '../interface/MySqlDB';
 import type { MySqlConfig } from '../model/MySqlConfig';
 import { MigrationRecordService } from './MigrationRecordService';
 import { MySqlDatabase } from './MySqlDatabase';
+import { getPackageVersion } from '../util/packageVersion';
 
 /** Composes MySQL connection and Core schema-history services. */
 export class MySqlHandler implements IDatabaseMigrationHandler<MySqlDB> {
@@ -21,6 +22,7 @@ export class MySqlHandler implements IDatabaseMigrationHandler<MySqlDB> {
    * @throws Error when required connection settings are missing or MySQL is unreachable.
    */
   static async connect(config: MySqlConfig): Promise<MySqlHandler> {
+    config.validateAdapterOptions();
     validateConnectionConfig(config);
     const db = new MySqlDatabase(config);
 
@@ -39,7 +41,7 @@ export class MySqlHandler implements IDatabaseMigrationHandler<MySqlDB> {
 
   /** Return the adapter package version. */
   getVersion(): string {
-    return '1.0.0';
+    return getPackageVersion();
   }
 }
 

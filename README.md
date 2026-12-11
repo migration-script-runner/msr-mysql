@@ -8,6 +8,8 @@ The initial adapter path is implemented: the package exports `MySqlRunnerOptions
 
 The adapter currently supports one runner per database at a time. It has no adapter-managed backup or distributed migration lock. A per-migration transaction can roll back transactional DML on InnoDB when the migration contains no implicit-commit statement. MySQL DDL implicitly commits, so DDL and mixed DDL/DML migrations are not atomic as a whole. Inspect and repair the database before retrying a migration that failed after DDL.
 
+The adapter applies `PER_MIGRATION` transactions, one commit attempt, `RollbackStrategy.NONE`, `BackupMode.MANUAL`, and disabled locking by default. These settings are validated before connecting: requesting another transaction mode, retry count, backup/rollback strategy, or enabled locking fails fast because the corresponding behavior is not implemented here.
+
 ## Development setup
 
 Use Node.js 22 or newer for local development. The package runtime floor follows MSR Core (`>=22.0.0`); CI tests Node.js 22, 24, and 26.
