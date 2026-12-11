@@ -1,6 +1,6 @@
 # MySQL support and v1.0.0 decisions
 
-**Checked:** 2026-12-09. This is the recommendation for issue [#2](https://github.com/migration-script-runner/msr-mysql/issues/2), not a current compatibility claim. This checkout has no package manifest, adapter implementation, tests, or integration environment. Core source statements below were checked against `master` at `a42d5e067e2858b8a17e2131d56b359dc9ea680d` (2026-12-07).
+**Checked:** 2026-12-09. This is the recommendation for issue [#2](https://github.com/migration-script-runner/msr-mysql/issues/2), not a current compatibility claim. As of 2026-12-11, this checkout has a package/toolchain and disposable MySQL 8.4 connection/fixture harness, but no adapter implementation or adapter behavior tests. Core source statements below were checked against `master` at `a42d5e067e2858b8a17e2131d56b359dc9ea680d` (2026-12-07).
 
 ## Recommended v1.0.0 support matrix
 

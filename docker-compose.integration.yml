@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Use the repository integration harness}
+      MYSQL_USER: ${MYSQL_USER:?Use the repository integration harness}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Use the repository integration harness}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Use the repository integration harness}
+    ports:
+      - "127.0.0.1::3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  mysql-data:

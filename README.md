@@ -4,7 +4,7 @@ MSR MySQL is an early-stage project intended to provide a MySQL adapter for Migr
 
 ## Project status
 
-This repository is an early development scaffold. Its only public TypeScript API is `MySqlRunnerOptions`, a type-only generic alias to Core v1.0 `IRunnerOptions` using Core's generic `IDB` and `Config` types. The package does not yet implement a MySQL connection, configuration, or runner and is not ready for use. It has a compile-time API test but no runtime unit or integration tests, documentation site, or CI workflows.
+This repository is an early development scaffold. Its only public TypeScript API is `MySqlRunnerOptions`, a type-only generic alias to Core v1.0 `IRunnerOptions` using Core's generic `IDB` and `Config` types. The package does not yet implement a MySQL connection, configuration, or runner and is not ready for use. It has a compile-time API test and an isolated MySQL 8.4 connection/fixture integration smoke test, but no adapter behavior tests, documentation site, or CI workflows.
 
 ## Development setup
 
@@ -18,7 +18,9 @@ npm run typecheck
 npm test
 ```
 
-`npm test` cleans and builds the public entry point, runs lint and type checks, compiles a focused compatibility type test through the package export, and checks the package metadata and packed files. Runtime unit and MySQL integration tests will be added with the adapter and isolated test environment.
+`npm test` cleans and builds the public entry point, runs lint and type checks, compiles a focused compatibility type test through the package export, and checks the package metadata and packed files. Runtime unit and adapter migration tests will be added with the implementation.
+
+The separate `npm run test:integration` command requires Docker Engine and Docker Compose. It starts a disposable MySQL 8.4 service, runs a connection and SQL-fixture smoke test, then removes the container and volume. See [CONTRIBUTING.md](CONTRIBUTING.md) for manual start and stop commands.
 
 ## Goals
 

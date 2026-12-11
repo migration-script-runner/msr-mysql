@@ -6,7 +6,7 @@ These instructions apply to this repository. Treat the checked-out files as the 
 
 MSR MySQL is intended to become an MSR adapter for MySQL. MariaDB compatibility is an unverified goal, not a current compatibility claim.
 
-The package is `@migration-script-runner/mysql@1.0.0`. Its only public TypeScript export is the type-only generic alias `MySqlRunnerOptions<Database extends IDB = IDB, RunnerConfig extends Config = Config>` for Core v1.0 `IRunnerOptions`. There is no MySQL-specific configuration, connection, handler, or runner implementation yet. The repository has a package manifest and lockfile, TypeScript and ESLint configuration, a package entry point, and a compile-time public API test. It has no runtime unit or integration suite, documentation site, or CI workflows. Support decisions are recorded in `SUPPORT-MATRIX.md`.
+The package is `@migration-script-runner/mysql@1.0.0`. Its only public TypeScript export is the type-only generic alias `MySqlRunnerOptions<Database extends IDB = IDB, RunnerConfig extends Config = Config>` for Core v1.0 `IRunnerOptions`. There is no MySQL-specific configuration, connection, handler, or runner implementation yet. The repository has a package manifest and lockfile, TypeScript and ESLint configuration, a package entry point, and a compile-time public API test. It also has a disposable MySQL 8.4 integration harness with a connection/fixture smoke test; it does not yet test adapter migration behavior. There is no documentation site or CI workflow. Support decisions are recorded in `SUPPORT-MATRIX.md`.
 
 Recheck the repository as it evolves; do not infer features or tooling from another MSR adapter.
 
