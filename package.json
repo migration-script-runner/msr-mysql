@@ -32,7 +32,8 @@
     "test:unit": "node --test test/unit/*.test.mjs",
     "test:types": "tsc --noEmit -p tsconfig.type-tests.json",
     "test:package": "node --test test/package-smoke.test.mjs",
-    "test:coverage": "c8 npm test",
+    "test:coverage": "c8 npm run test:coverage:suites",
+    "test:coverage:suites": "npm test && npm run test:integration",
     "integration:up": "node test/integration/mysql-harness.mjs up",
     "integration:down": "node test/integration/mysql-harness.mjs down",
     "test:integration": "node test/integration/mysql-harness.mjs test"

@@ -223,3 +223,19 @@ test('schema history fills the username when the Core runner omits it at runtime
   assert.equal(typeof db.calls.at(-1).values[2], 'string');
   assert.notEqual(db.calls.at(-1).values[2], '');
 });
+
+test('schema history uses an explicit fallback when both usernames are empty', async () => {
+  const db = new StubDatabase();
+  const service = new MigrationRecordService(db, new MySqlConfig());
+  Object.defineProperty(service, 'getCurrentUsername', { value: () => '' });
+
+  await service.migrationRecords.save({
+    timestamp: 202612110004,
+    name: 'V202612110004_unknown_username.js',
+    username: '',
+    startedAt: 1765411200040,
+    finishedAt: 1765411200050,
+  });
+
+  assert.equal(db.calls.at(-1).values[2], 'unknown');
+});

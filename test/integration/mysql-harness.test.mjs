@@ -241,11 +241,40 @@ test('runs a migration through the CLI using explicit flags and MySQL environmen
         MYSQL_USER: databaseName,
       },
     },
+    {
+      name: 'config-file-password',
+      endpointArgs: ['--host', '127.0.0.1', '--database', databaseName, '--user', databaseName],
+      endpointEnv: { MYSQL_PASSWORD: '' },
+      config: { password: testPassword },
+    },
   ];
 
   for (const migrationCase of migrationCases) {
-    await runCliMigration(migrationCase.name, migrationCase.endpointArgs, migrationCase.endpointEnv);
+    await runCliMigration(migrationCase);
   }
+});
+
+test('CLI rejects a missing password before attempting a database connection', () => {
+  assert.throws(
+    () => execFileSync(process.execPath, [
+      fileURLToPath(new URL('../../dist/cli.js', import.meta.url)),
+      '--host', '127.0.0.1',
+      '--port', String(testPort),
+      '--database', databaseName,
+      '--user', databaseName,
+      '--logger', 'silent',
+      'migrate',
+    ], {
+      env: { ...process.env, MYSQL_PASSWORD: '' },
+      encoding: 'utf8',
+      timeout: 30_000,
+    }),
+    (error) => {
+      assert.equal(error.status, 3);
+      assert.match(error.stderr, /MySQL host, database, user, and password are required/);
+      return true;
+    },
+  );
 });
 
 test('fails runner initialization for invalid credentials on the disposable MySQL service', async () => {
@@ -254,12 +283,13 @@ test('fails runner initialization for invalid credentials on the disposable MySQ
   await assert.rejects(MySqlRunner.getInstance({ config }), /Could not connect to MySQL/);
 });
 
-async function runCliMigration(caseName, endpointArgs, endpointEnv) {
+async function runCliMigration({ name: caseName, endpointArgs, endpointEnv, config }) {
   const migrationFolder = mkdtempSync(join(tmpdir(), `msr-mysql-cli-${caseName}-`));
   const suffix = randomBytes(4).toString('hex');
   const probeTable = `cli_probe_${suffix}`;
   const historyTable = `cli_history_${suffix}`;
   const migrationPath = join(migrationFolder, 'V202612110005_cli_probe.js');
+  const configPath = join(migrationFolder, 'mysql-config.json');
   const source = `Object.defineProperty(exports, '__esModule', { value: true });
   exports.default = class CliProbe {
     async up(db) {
@@ -269,6 +299,7 @@ async function runCliMigration(caseName, endpointArgs, endpointEnv) {
     }
   };`;
   writeFileSync(migrationPath, source);
+  if (config) writeFileSync(configPath, JSON.stringify(config));
 
   try {
     execFileSync(process.execPath, [
@@ -277,6 +308,7 @@ async function runCliMigration(caseName, endpointArgs, endpointEnv) {
       '--folder', migrationFolder,
       '--table-name', historyTable,
       '--logger', 'silent',
+      ...(config ? ['--config-file', configPath] : []),
       ...endpointArgs,
       'migrate',
     ], {

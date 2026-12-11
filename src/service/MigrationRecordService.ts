@@ -105,7 +105,7 @@ export class MigrationRecordService implements ISchemaVersion<MySqlDB> {
   }
 
   private async save(details: IMigrationInfo): Promise<void> {
-    const username = details.username || userInfo().username || 'unknown';
+    const username = this.resolveUsername(details.username);
     await this.db.query(
       `INSERT INTO ${quoteIdentifier(this.tableName)} (timestamp, name, username, started_at, finished_at, result, checksum) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
@@ -118,6 +118,19 @@ export class MigrationRecordService implements ISchemaVersion<MySqlDB> {
         details.checksum ?? null,
       ],
     );
+  }
+
+  private resolveUsername(username?: string): string {
+    if (username) {
+      return username;
+    }
+
+    const currentUsername = this.getCurrentUsername();
+    return currentUsername || 'unknown';
+  }
+
+  private getCurrentUsername(): string {
+    return userInfo().username;
   }
 
   private async remove(timestamp: number): Promise<void> {
