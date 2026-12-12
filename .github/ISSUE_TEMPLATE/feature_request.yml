@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a MySQL migration use case or adapter improvement
+title: "Feature: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include credentials or security vulnerability details. See
+        [SECURITY.md](https://github.com/migration-script-runner/msr-mysql/blob/main/SECURITY.md)
+        for the current security reporting route.
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Database use case
+      description: Who needs this and what MySQL migration problem are they trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: desired_behavior
+    attributes:
+      label: Desired migration behavior
+      description: Explain the expected behavior, including ordering, history, transaction, or rollback needs where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional examples, workarounds, or API/CLI ideas.
+  - type: input
+    id: mysql_version
+    attributes:
+      label: Database server and version, if relevant
+      description: State MySQL/MariaDB and version; MariaDB compatibility is unverified.
+      placeholder: "e.g. MySQL 8.4.13"
+  - type: input
+    id: adapter_version
+    attributes:
+      label: MSR MySQL version or commit, if relevant
+      placeholder: "e.g. 1.0.0 or a commit SHA"

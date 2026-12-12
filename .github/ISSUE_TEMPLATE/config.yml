@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security concern
+    url: https://github.com/migration-script-runner/msr-mysql/blob/main/SECURITY.md
+    about: Do not post vulnerability details publicly; see the security policy for the current route.
