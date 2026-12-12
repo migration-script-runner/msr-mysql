@@ -1,6 +1,10 @@
 name: Bug report
 description: Report a reproducible problem with MSR MySQL
 title: "Bug: "
+labels:
+  - bug
+assignees:
+  - vlavrynovych
 body:
   - type: markdown
     attributes:
