@@ -11,7 +11,9 @@ npm ci
 npm test
 ```
 
-`npm test` performs a clean TypeScript build, lint, type checking, unit tests, harness cleanup tests, public API type tests, and package smoke tests. The individual commands are also available as `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:harness`, `npm run test:types`, and `npm run test:package`.
+Unit and adapter integration tests are TypeScript suites using Mocha 12 and Chai 4. Repository-script checks and package smoke tests remain JavaScript tests on Node's built-in test runner. `npm test` performs a clean TypeScript build, lint, type checking, repository-script checks, unit tests, the isolated MySQL integration suite, public API type tests, and package smoke tests. Individual commands are available as `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:scripts`, `npm run test:unit`, `npm run test:integration`, `npm run test:types`, and `npm run test:package`.
+
+`npm run test:coverage` runs the TypeScript unit and isolated integration suites under nyc 18 and writes `coverage/lcov.info`; it also performs the build, lint, type checks, repository-script checks, public API type tests, and package smoke tests. The report command does not enforce a percentage threshold. Coverage counts compiled runtime JavaScript from `dist/`, excluding tests and type-only code. `npm run test:coverage:strict` applies the local 100% lines, statements, functions, and branches gate. The pre-commit hook runs that strict script, including build, typecheck, lint, unit tests, and isolated MySQL integration tests.
 
 ## Isolated MySQL integration environment
 
@@ -40,7 +42,7 @@ The adapter does not provide backup/restore or locking. Its CLI omits the corres
 
 ## Continuous integration and publishing
 
-The [CI workflow](.github/workflows/ci.yml) runs `npm ci`, `npm test`, and `npm run test:integration` on Node.js 22, 24, and 26 for pull requests to `main` and pushes to `main`. The [security workflow](.github/workflows/security.yml) audits production dependencies on those events and weekly. The [PR validation workflow](.github/workflows/pr-validation.yml) requires titles in the `#<issue number>: <imperative title>` format. Workflows use read-only repository permissions for validation; integration credentials are generated locally for each disposable test run.
+The [CI workflow](.github/workflows/ci.yml) runs `npm ci` and `npm run test:coverage` on Node.js 22, 24, and 26 for pull requests to `main` and pushes to `main`. This runs the isolated MySQL integration suite and uploads no percentage gate; it writes the same `coverage/lcov.info` used locally. The [security workflow](.github/workflows/security.yml) audits production dependencies on those events and weekly. The [PR validation workflow](.github/workflows/pr-validation.yml) requires titles in the `#<issue number>: <imperative title>` format. Workflows use read-only repository permissions for validation; integration credentials are generated locally for each disposable test run.
 
 There is no documentation site or docs build/link-check tool in this repository yet, so no docs workflow is configured. The [npm publishing workflow](.github/workflows/npm-publish.yml) is tag-triggered, accepts only a `v<package version>` tag on a commit reachable from `main`, runs the release test matrix, and publishes with npm trusted publishing/provenance. Before publishing, a maintainer must configure the npm trusted publisher for this repository and workflow filename. No long-lived npm token is used.
 

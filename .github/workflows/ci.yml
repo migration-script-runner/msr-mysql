@@ -35,8 +35,5 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run package checks
-        run: npm test
-
-      - name: Run isolated MySQL integration smoke test
-        run: npm run test:integration
+      - name: Run package and MySQL integration checks
+        run: npm run test:coverage
