@@ -1,34 +1,34 @@
 ---
 name: msr-commit-workflow
-description: Use when preparing or creating a Git commit in MSR Firebase. Covers author identity, scoped staging, commit messages, and repository checks.
+description: Prepare and create scoped commits in the MSR MySQL repository.
 ---
 
-# MSR Firebase commit workflow
+# MSR MySQL commit workflow
 
-Follow the current `AGENTS.md` and `.husky/pre-commit` when they provide more specific or newer instructions.
+Follow the current `AGENTS.md` and `.husky/pre-commit`. Git stage, commit, and push operations each require explicit user authorization; authorizing one does not authorize the others, PR creation, publication, or issue closure.
 
 ## Before staging
 
-- Confirm the repository and branch. Review `git status`, staged and unstaged diffs, and recent commit messages.
-- Check `git config user.name` and `git config user.email`. Confirm they match the intended GitHub identity and recent repository commits. If unclear or mismatched, stop; do not silently change Git configuration.
-- Stage only files covered by the user's request. Use `git add -A` only when asked to commit all changes. Preserve unrelated work and inspect the staged diff.
-- Commit only after explicit user authorization. A commit request does not authorize push, PR creation, release publication, or issue closure.
+- Confirm the checkout and task branch. Review `git status`, staged and unstaged diffs, and recent commit messages.
+- Check `git config user.name` and `git config user.email`; compare them with the intended GitHub identity and recent repository commits. If they are unclear or mismatched, stop rather than changing Git configuration.
+- Stage only files within the authorized scope. Preserve unrelated work and inspect the staged diff.
+- Use the issue number supplied by the task. Do not guess it.
 
 ## Commit message
 
-Use:
+Use the repository format:
 
 ```text
 #<issue number>: <concise imperative title>
 
-<body explaining what changed and why>
+<what changed and why>
 ```
 
-Determine the issue number from the current task or explicit context. Do not guess it. Do not add AI attribution or `Co-Authored-By` lines.
+Do not add AI attribution or `Co-Authored-By` lines.
 
 ## Validate and finish
 
-- Inspect the staged file list and run `git diff --cached --check`.
-- Read `.husky/pre-commit`; let the hook run and fix failures instead of bypassing it.
-- Current hook checks lint and unit tests, then builds docs if Bundler is installed. Do not substitute Core's stricter hook or assume it runs the full emulator suite.
-- After committing, verify the commit message and author and inspect `git status`. Report the commit hash and worktree state. Do not push unless separately authorized.
+- Run `git diff --cached --check` and inspect the staged file list.
+- Read `.husky/pre-commit` and let it run. It invokes `npm run test:coverage:strict`, which runs the build, lint, typecheck, repository-script checks, public API type tests, package smoke tests, unit tests, and isolated MySQL integration coverage. Docker Engine and Compose must be available. The strict local gate requires 100% lines, statements, functions, and branches over compiled runtime JavaScript.
+- GitHub Actions runs `npm run test:coverage` and does not enforce the local percentage threshold. Do not claim a test or check passed unless it ran successfully.
+- After an authorized commit, verify its subject, author, hash, and worktree state. Push only when separately authorized; do not amend or force-push unless explicitly requested.

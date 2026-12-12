@@ -1,28 +1,27 @@
 ---
 name: msr-release-changelog
-description: Use when updating MSR Firebase CHANGELOG.md, version-migration guides, or their documentation navigation.
+description: Maintain the MSR MySQL changelog and any justified migration guidance.
 ---
 
-# MSR Firebase changelog and migration guides
+# MSR MySQL changelog and migration guidance
 
-Follow [AGENTS.md](../../../AGENTS.md) and the policy in `docs/version-migration/index.md`. Treat issues, merged PRs, code, package metadata, tags, and published releases as evidence.
+Follow `AGENTS.md` and the scope of [issue #10](https://github.com/migration-script-runner/msr-mysql/issues/10), which owns the v1.0.0 user documentation and changelog work.
 
 ## Scope and accuracy
 
-- Issue [#82](https://github.com/migration-script-runner/msr-firebase/issues/82) owns creating the root `CHANGELOG.md` and the v0.2.x → v1.0.0 migration guide. Do not duplicate that work under another issue.
-- Before editing, verify the target package version, published release state, and merged changes included in the release.
+- Before editing, verify the current package version, merged changes, tags, and whether the package or release has actually been published.
 - Summarize only traceable changes. Do not invent dates, breaking changes, compatibility claims, or issue links.
-- Maintain the root `CHANGELOG.md` as the release history. Do not describe an unpublished version as published, even when a draft release exists.
+- Keep the root `CHANGELOG.md` as release history if it is added by the approved documentation work. Do not describe an unpublished package version as released.
+- Issue #10 asks for a migration guide only if pre-release APIs or existing users create a real upgrade path. Do not create one by default.
+- This repository currently has no `docs/` site, migration guide tree, or navigation index. Do not refer to `docs/version-migration/`, Jekyll routes, or Firebase paths unless approved work creates and verifies them.
 
-## Maintain migration navigation
+## Maintain migration guidance
 
-Treat `docs/version-migration/index.md`, guide front matter, and the docs navigation as one structure.
-
-- Follow the index policy for deciding when a migration guide is required and what it must cover.
-- Add or update the guide and its navigation together. Check titles, relative links, and generated routes.
-- Verify examples against current public exports and package/runtime requirements.
-- Keep historical guides accurate for their original versions; do not rewrite past API names to current ones.
+- If a migration guide is justified, explain the verified old and new MySQL adapter behavior, package requirements, and actual upgrade steps.
+- Add navigation only when a docs structure exists; check each relative link and route against the files created by that work.
+- Verify examples against the current public exports, CLI, package metadata, and MySQL integration harness.
+- Preserve historical accuracy; do not rewrite prior release text to match later API names.
 
 ## Verify
 
-Run `git diff --check`, build with `npm run docs:build`, and inspect changed links and navigation. Do not stage, commit, or push unless explicitly requested.
+Run `git diff --check`. There is currently no docs build or automated link checker. Verify changed links and examples against repository files. Do not stage, commit, or push unless the user explicitly authorizes those operations.

@@ -1,37 +1,34 @@
 ---
 name: msr-docs-maintenance
-description: Use when changing MSR Firebase user or contributor documentation and coordinating updates across the README, docs site, migration guide, changelog, or release notes.
+description: Maintain verified user and contributor documentation for the MSR MySQL adapter.
 ---
 
-# MSR Firebase documentation maintenance
+# MSR MySQL documentation maintenance
 
-Use this skill to locate the right documentation, keep it aligned with the repository, and verify the published docs build. Follow [AGENTS.md](../../../AGENTS.md) and make only the documentation changes relevant to the request.
+Follow the repository's `AGENTS.md` and the current documentation issue. Verify every documented API, command, database version, and support statement against this checkout.
 
-## Documentation map
+## Current documentation and planned work
 
-- `README.md` is the repository landing page: product summary, feature highlights, quick start, and current release highlights.
-- `docs/` contains the Jekyll site. Start at `docs/index.md` for Home, `docs/features.md` for the feature overview, `docs/getting-started.md` for initial setup, and the relevant `docs/cli-usage/`, `docs/library-usage/`, `docs/api/`, or `docs/writing-migrations/` guide for details.
-- `docs/version-migration/index.md` is the policy and navigation for upgrade guides. Update it when adding, removing, or renaming a guide; keep front matter and generated links consistent.
-- `CHANGELOG.md` is the root release history and follows Keep a Changelog. Verify entries against merged issues, code, and package metadata; do not describe a draft as published or invent dates.
-- `docs/README.md` describes the documentation source tree and contributor workflow. Change it only when that structure or workflow changes.
-- `.github/workflows/` defines repository automation. For workflow behavior that affects contributors, keep `docs/cli-usage/ci-cd.md` accurate. Avoid promoting internal maintenance details as product features unless the request calls for them.
+- `README.md` is the current user-facing overview and describes the implemented package and support limits.
+- `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and `SUPPORT-MATRIX.md` document contributor workflow, security reporting, community expectations, and verified support decisions.
+- This repository currently has no `docs/` tree, documentation site, docs build command, generated API reference, or automated link checker. Do not use Jekyll, Bundler, RTDB pages, or Firebase-specific paths and commands.
+- Issue [#10](https://github.com/migration-script-runner/msr-mysql/issues/10) owns the v1.0.0 user documentation and changelog work. Coordinate with its scope; add a docs site or migration guide only if that issue's decisions justify it.
 
-## Choose the affected pages
+## Choose what to update
 
-First identify the user or maintainer action changed, then follow it to the page that explains that action. Examples:
+First identify the user or maintainer action that changed, then update the existing page or the page authorized by the relevant issue. Examples:
 
-- Credential or connection changes: check Getting Started, CLI configuration, library configuration, and connection examples as applicable.
-- CLI behavior: check the CLI reference and the guide that explains the workflow; avoid duplicating shared option definitions.
-- Public API or migration behavior: check API/JSDoc examples and the version migration guide when users must change code or configuration.
-- CI workflow changes: update the CI/CD guide; update README highlights only when the change is useful to readers landing on the repository.
-- Release preparation: reconcile README highlights, `CHANGELOG.md`, and the migration guide with the verified release scope. Update navigation only if a page or route changes.
+- Connection or credential changes: update the applicable README or Getting Started guidance using the current MySQL configuration and `mysql2` behavior.
+- CLI or public API changes: verify actual package exports, scripts, and types before updating the README or planned guide.
+- Migration behavior changes: document MySQL transaction and history behavior, preserving the distinction between transactional DML and statements that cause implicit DDL commits.
+- Workflow changes: update `CONTRIBUTING.md` when contributor instructions change; do not invent a docs-site CI guide.
+- Release preparation: reconcile the README and changelog with merged, verified changes. A version in `package.json` does not mean the package or release has been published.
 
-Do not edit every page in the map by default. Preserve accurate content and update only pages whose instructions or links are affected.
+Do not update every document by default. Keep MySQL 8.4 as the support target; MariaDB compatibility remains unverified unless the support matrix changes with evidence.
 
-## Verify content and navigation
+## Check documentation
 
-- Check implementation, public types, package scripts, workflow triggers, merged PRs, and issue scope before making claims.
-- Keep examples executable in principle: initialize required variables, use current exports and option names, and match the documented configuration precedence.
-- Use existing Jekyll link conventions and verify relative paths, front matter, page titles, and navigation after moving or adding pages.
-- For release and migration text, use [CHANGELOG and migration guides](../msr-release-changelog/SKILL.md). For a GitHub draft release, use [GitHub Release notes](../msr-github-release-notes/SKILL.md); changing a draft does not authorize publishing it or creating a tag.
-- Run `npm run docs:build` and `git diff --check` for documentation changes. Run code tests only when implementation or test behavior is also changed or the user asks for them.
+- Verify examples against `package.json`, the exported types, source, and available integration harness.
+- Check every changed relative path and Markdown link against the current repository. There is no automated link checker or documentation build configured at present.
+- Run `git diff --check`. Run the repository's relevant tests only when the task changes code or test behavior, or asks for them.
+- When issue #10 introduces a docs structure or build tool, update this skill to match the verified implementation and link checks.

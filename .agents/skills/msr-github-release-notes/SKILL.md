@@ -1,26 +1,26 @@
 ---
 name: msr-github-release-notes
-description: Use when drafting or revising MSR Firebase GitHub Release titles and notes from verified release scope.
+description: Draft accurate GitHub Release notes for verified MSR MySQL changes.
 ---
 
-# MSR Firebase GitHub release notes
+# MSR MySQL GitHub Release notes
 
-Use this skill for user-facing GitHub Release text. Follow [AGENTS.md](../../../AGENTS.md) and the repository's release conventions.
+Use this skill only for an explicitly authorized GitHub Release task. Follow `AGENTS.md` and the current release plan.
 
-## Establish release scope
+## Establish the release scope
 
-- Review the milestone, its issues and merged PRs, the previous published tag, `package.json`, and the release state.
-- Include only merged and verified work. Link each user-visible change to its relevant GitHub issue.
-- Verify behavior and upgrade steps against code, tests, and documentation. Do not invent dates, compatibility claims, metrics, or included work.
-- Keep the CHANGELOG and migration-guide edits in [#82](https://github.com/migration-script-runner/msr-firebase/issues/82); follow [the changelog skill](../msr-release-changelog/SKILL.md) for those files.
+- Review the selected milestone, its issues and merged PRs, relevant tags, `package.json`, and the actual release state.
+- Include only merged and verified changes. Link user-visible changes to their MySQL issues.
+- Verify behavior, compatibility statements, and upgrade steps against the MySQL code, tests, support matrix, and user documentation.
+- Coordinate the README and changelog with [issue #10](https://github.com/migration-script-runner/msr-mysql/issues/10), which owns the current v1.0.0 documentation and changelog scope.
+- The current package is `@migration-script-runner/mysql`; its manifest version alone does not establish that npm or GitHub releases are published.
 
 ## Write the notes
 
-- Use a descriptive version title and a short overview that says what users gain.
-- Group features, fixes, and breaking changes by user-visible area. Explain practical impact; include examples only when verified and useful.
-- Link issue references near the related change rather than collecting them in a detached list.
-- Keep internal automation and repository maintenance secondary to user-facing changes.
-- Do not add `Contributors` or `Related Releases` sections.
-- Include installation instructions only after confirming the package is published. A draft release is not a published package.
+- Use a descriptive version title and a concise overview of user-visible changes.
+- Group features, fixes, and breaking changes by user-facing area; explain practical impact and include only verified examples.
+- Do not claim MariaDB or MySQL 9.7 compatibility unless the support matrix has been updated with test evidence.
+- Do not provide npm installation instructions until publication is confirmed.
+- Keep internal repository maintenance secondary to user-facing changes.
 
-Preparing notes does not authorize creating tags, publishing a package, or publishing a GitHub release. Do those only when explicitly requested.
+Drafting notes does not authorize creating or pushing tags, publishing a package, or publishing a GitHub Release. Those actions require explicit authorization.

@@ -21,7 +21,15 @@ Recheck the repository as it evolves; do not infer features or tooling from anot
 
 ## Skills
 
-Skills currently present under `.agents/skills/` were copied from the MSR Firebase repository. Inspect a skill before using it and apply it only where its procedure fits this repository. Firebase-specific paths, commands, services, emulator instructions, and release details in those files are not facts about MSR MySQL.
+Skills under `.agents/skills/` are maintained for this MySQL repository. Apply only the skill relevant to the task and verify its commands against the current files and package scripts.
+
+- `msr-commit-workflow` documents the actual strict pre-commit gate and separate authorization for stage, commit, and push.
+- `msr-github-pr` uses `.agents/skills/msr-github-pr/scripts/manage-pr.mjs`; the helper validates `package.json`, `origin`, and GitHub repository identity, checks the repository root before every `gh` invocation, and creates new PRs as drafts.
+- `msr-docs-maintenance` and `msr-release-changelog` reflect the current README/policy files and the planned work in issue #10. There is no docs site or docs build configured yet.
+- `msr-sonar-report` is conditional: no SonarCloud project key or workflow is declared in this checkout. Verify project and organization identifiers before use; the report helper has no repository-specific defaults.
+- `msr-github-release-notes` applies only to an explicitly authorized release task and must be grounded in merged MySQL work and the actual publication state.
+
+Firebase repositories may be consulted as structural examples, but their paths, services, project identifiers, commands, and release issues are not MySQL configuration.
 
 ## GitHub and Git workflow
 
