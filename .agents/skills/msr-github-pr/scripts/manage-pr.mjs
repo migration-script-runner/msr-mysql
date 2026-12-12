@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 import {execFileSync} from 'node:child_process';
+import process from 'node:process';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {URL, pathToFileURL} from 'node:url';
 
 const HELP = `Usage: node .agents/skills/msr-github-pr/scripts/manage-pr.mjs --issue <number> --title "#<number>: <title>" --base <branch> --body-file <path> [--head <branch>]
 
-Creates or updates the open pull request for the current task branch, copies issue metadata,
+Creates a new draft PR or updates the open PR for the current task branch, copies issue metadata,
 and links the issue through GitHub's Development relationship. The branch must be pushed first.
 `;
 
@@ -58,8 +59,96 @@ export function resolveBaseBranch(requestedBase) {
     return requestedBase;
 }
 
+/**
+ * Converts a GitHub HTTPS or SSH remote URL to owner/repository form.
+ * @param {string} remoteUrl Git remote URL.
+ * @returns {string} GitHub owner/repository name.
+ */
+export function repositoryNameFromUrl(remoteUrl) {
+    if (typeof remoteUrl !== 'string' || !remoteUrl.trim()) {
+        throw new TypeError('A GitHub repository URL is required');
+    }
+
+    const normalizedUrl = remoteUrl.trim().replace(/^git\+/, '');
+    const sshMatch = /^git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/.exec(normalizedUrl);
+    if (sshMatch) {
+        return sshMatch[1];
+    }
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(normalizedUrl);
+    } catch {
+        throw new TypeError('Expected a GitHub HTTPS or SSH repository URL');
+    }
+
+    if (parsedUrl.hostname !== 'github.com') {
+        throw new TypeError('Expected a repository hosted on github.com');
+    }
+
+    const repository = parsedUrl.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+    if (!/^[^/]+\/[^/]+$/.test(repository)) {
+        throw new TypeError('GitHub repository URL must include owner and repository');
+    }
+    return repository;
+}
+
+/**
+ * Verifies that the current directory is the Git repository root.
+ * @param {string} currentDirectory Process working directory.
+ * @param {string} repositoryRoot Git's reported repository root.
+ * @returns {void} Nothing when the paths match.
+ * @throws {Error} If the helper was started outside the repository root.
+ */
+export function assertRepositoryRoot(currentDirectory, repositoryRoot) {
+    if (path.resolve(currentDirectory) !== path.resolve(repositoryRoot)) {
+        throw new Error('Run this helper from the repository root');
+    }
+}
+
+/**
+ * Verifies that the package, origin, GitHub repository, and working directory agree.
+ * @param {{currentDirectory: string, repositoryRoot: string, packageRepositoryUrl: string, originRepositoryUrl: string, githubRepository: string}} context Repository identity evidence.
+ * @returns {string} Verified GitHub owner/repository name.
+ * @throws {Error} If the root or repository identities differ.
+ */
+export function validateRepositoryContext(context) {
+    assertRepositoryRoot(context.currentDirectory, context.repositoryRoot);
+
+    const packageRepository = repositoryNameFromUrl(context.packageRepositoryUrl);
+    const originRepository = repositoryNameFromUrl(context.originRepositoryUrl);
+    if (packageRepository !== originRepository) {
+        throw new Error(`package.json identifies ${packageRepository}, but origin points to ${originRepository}`);
+    }
+    if (packageRepository !== context.githubRepository) {
+        throw new Error(`Expected GitHub repository ${packageRepository}, received ${context.githubRepository}`);
+    }
+    return packageRepository;
+}
+
 export function pullRequestLabels(issueLabels) {
     return [...issueLabels];
+}
+
+/**
+ * Builds the GitHub CLI arguments for a new draft task pull request.
+ * @param {{head: string, base: string, title: string, bodyFile: string}} input Pull request values.
+ * @returns {string[]} GitHub CLI arguments.
+ */
+export function pullRequestCreateArguments({head, base, title, bodyFile}) {
+    return ['pr', 'create', '--draft', '--head', head, '--base', base, '--title', title, '--body-file', bodyFile];
+}
+
+/**
+ * Rejects staged or unstaged tracked changes while allowing unrelated untracked files to remain untouched.
+ * @param {string} trackedStatus Output of `git status --porcelain --untracked-files=no`.
+ * @returns {void} Nothing when tracked files are clean.
+ * @throws {Error} If tracked files have staged or unstaged changes.
+ */
+export function assertTrackedChangesClean(trackedStatus) {
+    if (trackedStatus) {
+        throw new Error('Commit or discard tracked checkout changes before managing the pull request');
+    }
 }
 
 export function validatePullRequestInput(issueNumber, title, body) {
@@ -80,6 +169,7 @@ function run(command, args, input) {
 }
 
 function runGh(args, input) {
+    assertProjectRoot();
     return run('gh', args, input);
 }
 
@@ -96,9 +186,7 @@ function parseJson(value, description) {
 }
 
 function assertPushedCleanBranch(branch) {
-    if (runGit(['status', '--porcelain'])) {
-        throw new Error('Commit or discard checkout changes before managing the pull request');
-    }
+    assertTrackedChangesClean(runGit(['status', '--porcelain', '--untracked-files=no']));
     const localSha = runGit(['rev-parse', 'HEAD']);
     const remoteRef = runGit(['ls-remote', '--heads', 'origin', `refs/heads/${branch}`]);
     const remoteSha = remoteRef.split('\t')[0];
@@ -112,9 +200,8 @@ function assertPushedCleanBranch(branch) {
 
 function assertProjectRoot() {
     const root = runGit(['rev-parse', '--show-toplevel']);
-    if (path.resolve(root) !== path.resolve(process.cwd())) {
-        throw new Error('Run this helper from the MSR Firebase project directory');
-    }
+    assertRepositoryRoot(process.cwd(), root);
+    return root;
 }
 
 function assertRemoteBranchExists(repository, branch) {
@@ -194,11 +281,26 @@ function main(args) {
         return;
     }
 
-    assertProjectRoot();
-    const repository = parseJson(runGh(['repo', 'view', '--json', 'nameWithOwner']), 'repository metadata').nameWithOwner;
-    if (repository !== 'migration-script-runner/msr-firebase') {
-        throw new Error('Expected migration-script-runner/msr-firebase, received ' + repository);
+    const repositoryRoot = assertProjectRoot();
+    const packageMetadata = parseJson(readFileSync(path.join(repositoryRoot, 'package.json'), 'utf8'), 'package.json');
+    const packageRepositoryUrl = packageMetadata.repository?.url;
+    if (!packageRepositoryUrl) {
+        throw new Error('package.json must declare the repository URL before managing pull requests');
     }
+    const originRepositoryUrl = runGit(['remote', 'get-url', 'origin']);
+    const packageRepository = repositoryNameFromUrl(packageRepositoryUrl);
+    const originRepository = repositoryNameFromUrl(originRepositoryUrl);
+    if (packageRepository !== originRepository) {
+        throw new Error(`package.json identifies ${packageRepository}, but origin points to ${originRepository}`);
+    }
+    const githubRepository = parseJson(runGh(['repo', 'view', '--json', 'nameWithOwner']), 'repository metadata').nameWithOwner;
+    const repository = validateRepositoryContext({
+        currentDirectory: process.cwd(),
+        repositoryRoot,
+        packageRepositoryUrl,
+        originRepositoryUrl,
+        githubRepository
+    });
     const body = readFileSync(input.bodyFile, 'utf8');
     validatePullRequestInput(input.issueNumber, input.title, body);
     const issue = parseJson(runGh(['issue', 'view', String(input.issueNumber), '--json', 'milestone,assignees,labels']), 'issue metadata');
@@ -234,7 +336,12 @@ function main(args) {
         operation = 'Updated';
         synchronizePullRequest(pullRequestNumber, input, base, milestoneTitle, assignees, labels);
     } else {
-        const createArgs = ['pr', 'create', '--head', head, '--base', base, '--title', input.title, '--body-file', input.bodyFile];
+        const createArgs = pullRequestCreateArguments({
+            head,
+            base,
+            title: input.title,
+            bodyFile: input.bodyFile
+        });
         if (milestoneTitle) {
             createArgs.push('--milestone', milestoneTitle);
         }

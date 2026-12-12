@@ -25,7 +25,7 @@
     "prepare": "husky",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc -p tsconfig.json",
-    "lint": "eslint src test .github/scripts",
+    "lint": "eslint src test .github/scripts .agents/skills/msr-github-pr/scripts .agents/skills/msr-sonar-report/scripts",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "test": "npm run build && npm run lint && npm run typecheck && npm run test:scripts && npm run test:unit && npm run test:integration && npm run test:types && npm run test:package",
     "test:scripts": "node --test test/scripts/pr-title-validation.test.mjs test/scripts/mysql-harness-cleanup.test.mjs",
