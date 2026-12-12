@@ -1,5 +1,7 @@
 # MSR MySQL
 
+[![Coverage Status](https://coveralls.io/repos/github/migration-script-runner/msr-mysql/badge.svg?branch=main)](https://coveralls.io/github/migration-script-runner/msr-mysql?branch=main)
+
 MSR MySQL is a MySQL adapter for Migration Script Runner (MSR). MariaDB compatibility is an unverified goal; this repository does not currently establish or demonstrate it.
 
 ## Project status
@@ -25,7 +27,7 @@ npm run test:coverage
 
 `npm test` cleans and builds the package, runs lint and type checks, repository-script checks, TypeScript unit tests with Mocha/Chai, the isolated MySQL integration suite with Mocha/Chai, public API type tests, and package smoke tests. The adapter unit and integration test files are TypeScript; Node's built-in test runner is reserved for JavaScript repository-script checks.
 
-`npm run test:coverage` runs the TypeScript unit and isolated integration suites under nyc 18 and writes LCOV to `coverage/lcov.info`. It also runs the complete build, lint, type checks, repository-script checks, public API type tests, and package smoke tests. The pre-commit hook runs `npm run test:coverage:strict`, so Docker Engine and Compose must be available locally. The strict local gate requires 100% line, statement, function, and branch coverage. Coverage counts compiled runtime JavaScript from `dist/`; test files, declarations, and type-only code are not counted. `MySqlDB` is excluded because it is an interface and emits no runtime code. Coverage artifacts are written to the ignored `coverage/` directory. GitHub Actions runs `npm run test:coverage` and produces the same LCOV file without enforcing a percentage threshold.
+`npm run test:coverage` runs the TypeScript unit and isolated integration suites under nyc 18 and writes LCOV to `coverage/lcov.info`. It also runs the complete build, lint, type checks, repository-script checks, public API type tests, and package smoke tests. The pre-commit hook runs `npm run test:coverage:strict`, so Docker Engine and Compose must be available locally. The strict local gate requires 100% line, statement, function, and branch coverage. Coverage counts compiled runtime JavaScript from `dist/`; test files, declarations, and type-only code are not counted. `MySqlDB` is excluded because it is an interface and emits no runtime code. Coverage artifacts are written to the ignored `coverage/` directory. GitHub Actions runs `npm run test:coverage`, uploads the LCOV report to Coveralls and as a seven-day artifact, and does not enforce a percentage threshold; reporting errors are non-blocking.
 
 The separate `npm run test:integration` command requires Docker Engine and Docker Compose. It starts the pinned MySQL 8.4.13 service with test-only credentials, then runs the TypeScript/Mocha integration suite for connection, schema history, migration success, failed DML rollback, connection failure, listing, and validation before removing the container and volume. See [CONTRIBUTING.md](CONTRIBUTING.md) for manual start and stop commands.
 
