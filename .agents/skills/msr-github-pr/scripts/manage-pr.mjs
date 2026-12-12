@@ -139,6 +139,18 @@ export function pullRequestCreateArguments({head, base, title, bodyFile}) {
     return ['pr', 'create', '--draft', '--head', head, '--base', base, '--title', title, '--body-file', bodyFile];
 }
 
+/**
+ * Rejects staged or unstaged tracked changes while allowing unrelated untracked files to remain untouched.
+ * @param {string} trackedStatus Output of `git status --porcelain --untracked-files=no`.
+ * @returns {void} Nothing when tracked files are clean.
+ * @throws {Error} If tracked files have staged or unstaged changes.
+ */
+export function assertTrackedChangesClean(trackedStatus) {
+    if (trackedStatus) {
+        throw new Error('Commit or discard tracked checkout changes before managing the pull request');
+    }
+}
+
 export function validatePullRequestInput(issueNumber, title, body) {
     if (!title.startsWith(`#${issueNumber}: `)) {
         throw new Error(`PR title must start with "#${issueNumber}: "`);
@@ -174,9 +186,7 @@ function parseJson(value, description) {
 }
 
 function assertPushedCleanBranch(branch) {
-    if (runGit(['status', '--porcelain'])) {
-        throw new Error('Commit or discard checkout changes before managing the pull request');
-    }
+    assertTrackedChangesClean(runGit(['status', '--porcelain', '--untracked-files=no']));
     const localSha = runGit(['rev-parse', 'HEAD']);
     const remoteRef = runGit(['ls-remote', '--heads', 'origin', `refs/heads/${branch}`]);
     const remoteSha = remoteRef.split('\t')[0];

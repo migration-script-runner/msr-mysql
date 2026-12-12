@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
     assertRepositoryRoot,
+    assertTrackedChangesClean,
     pullRequestCreateArguments,
     repositoryNameFromUrl,
     validateRepositoryContext
@@ -62,6 +63,12 @@ test('creates new task pull requests as drafts', () => {
         'pr', 'create', '--draft', '--head', 'codex/issue-23-adapt-agent-skills',
         '--base', 'main', '--title', '#23: Adapt agent skills', '--body-file', '/tmp/pr-body.md'
     ]);
+});
+
+test('PR helper allows unrelated untracked files but rejects tracked changes', () => {
+    assert.doesNotThrow(() => assertTrackedChangesClean(''));
+    assert.throws(() => assertTrackedChangesClean(' M README.md'), /tracked checkout changes/);
+    assert.throws(() => assertTrackedChangesClean('A  package.json'), /tracked checkout changes/);
 });
 
 test('Sonar report requires explicit project identity instead of a Firebase default', () => {
