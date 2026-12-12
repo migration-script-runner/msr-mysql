@@ -1,0 +1,81 @@
+name: Bug report
+description: Report a reproducible problem with MSR MySQL
+title: "Bug: "
+labels:
+  - bug
+assignees:
+  - vlavrynovych
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not report security vulnerabilities here. See
+        [SECURITY.md](https://github.com/migration-script-runner/msr-mysql/blob/main/SECURITY.md)
+        for the current reporting route. Never include passwords, connection strings, tokens, or
+        other secrets; sanitize logs before posting.
+  - type: input
+    id: adapter_version
+    attributes:
+      label: MSR MySQL version or commit
+      description: If using an unpublished checkout, provide its commit SHA.
+      placeholder: "e.g. 1.0.0 or a commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: core_version
+    attributes:
+      label: MSR Core version
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: node_version
+    attributes:
+      label: Node.js version
+      placeholder: "e.g. 22.0.0"
+    validations:
+      required: true
+  - type: input
+    id: mysql_version
+    attributes:
+      label: Database server and version
+      description: State MySQL/MariaDB and the exact server version. MariaDB compatibility is unverified.
+      placeholder: "e.g. MySQL 8.4.13"
+    validations:
+      required: true
+  - type: input
+    id: mysql2_version
+    attributes:
+      label: mysql2 version, if known
+      placeholder: "e.g. 3.x"
+  - type: dropdown
+    id: migration_type
+    attributes:
+      label: Migration type
+      options:
+        - SQL
+        - TypeScript or JavaScript
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide a minimal example using a disposable or non-production database.
+      placeholder: "1. Configure ...\n2. Run ...\n3. Observe ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized logs
+      description: Remove credentials, connection strings, tokens, and personal data.
+    validations:
+      required: true
