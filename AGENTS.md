@@ -4,7 +4,7 @@ These instructions apply to this repository. Treat the checked-out files as the 
 
 ## Project scope and current state
 
-MSR MySQL is intended to become an MSR adapter for MySQL. MariaDB compatibility is an unverified goal, not a current compatibility claim.
+MSR MySQL is an MSR adapter for MySQL. MariaDB compatibility is an unverified goal, not a current compatibility claim.
 
 The package is `@migration-script-runner/mysql@1.0.0` and remains unpublished. Public exports include `MySqlRunnerOptions`, `MySqlConfig`, `MySqlDB`, `MySqlRunner`, `MySqlHandler`, `MySqlDatabase`, and `MigrationRecordService`. The runner implements Core's asynchronous factory and CLI entry point using mysql2's Promise API. It targets MySQL 8.4; MariaDB and MySQL 9.7 are not support claims. The disposable MySQL 8.4.13 harness tests connection and fixture smoke behavior plus migration success, history, listing, validation, failed DML rollback, and invalid credentials. CI workflows test Node.js 22, 24, and 26. There is no documentation site. Support decisions and transaction limits are recorded in `SUPPORT-MATRIX.md`.
 
@@ -25,7 +25,7 @@ Skills under `.agents/skills/` are maintained for this MySQL repository. Apply o
 
 - `msr-commit-workflow` documents the actual strict pre-commit gate and separate authorization for stage, commit, and push.
 - `msr-github-pr` uses `.agents/skills/msr-github-pr/scripts/manage-pr.mjs`; the helper validates `package.json`, `origin`, and GitHub repository identity, checks the repository root before every `gh` invocation, and creates new PRs as drafts.
-- `msr-docs-maintenance` and `msr-release-changelog` reflect the current README/policy files and the planned work in issue #10. There is no docs site or docs build configured yet.
+- `msr-docs-maintenance` and `msr-release-changelog` describe the root README, `docs/` user guides, support matrix, and changelog. Documentation is Markdown only; there is no docs site, docs build, or automated link checker configured.
 - `msr-sonar-report` is conditional: no SonarCloud project key or workflow is declared in this checkout. Verify project and organization identifiers before use; the report helper has no repository-specific defaults.
 - `msr-github-release-notes` applies only to an explicitly authorized release task and must be grounded in merged MySQL work and the actual publication state.
 

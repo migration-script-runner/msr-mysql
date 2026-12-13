@@ -13,7 +13,7 @@ test('package metadata exposes the intended CommonJS package entry points', () =
   assert.equal(packageJson.type, 'commonjs');
   assert.deepEqual(packageJson.bin, { 'msr-mysql': './dist/cli.js' });
   assert.equal(packageJson.exports['./package.json'], './package.json');
-  assert.deepEqual(packageJson.files, ['dist', 'LICENSE', 'README.md']);
+  assert.deepEqual(packageJson.files, ['dist', 'LICENSE', 'README.md', 'docs', 'SUPPORT-MATRIX.md', 'CHANGELOG.md']);
   assert.deepEqual(packageJson.publishConfig, { access: 'public', provenance: true });
 });
 
@@ -28,6 +28,14 @@ test('npm pack includes build output and package documentation', () => {
     assert.ok(packedPaths.has('package.json'));
     assert.ok(packedPaths.has('LICENSE'));
     assert.ok(packedPaths.has('README.md'));
+    assert.ok(packedPaths.has('docs/README.md'));
+    assert.ok(packedPaths.has('docs/getting-started.md'));
+    assert.ok(packedPaths.has('docs/library.md'));
+    assert.ok(packedPaths.has('docs/cli.md'));
+    assert.ok(packedPaths.has('docs/api-reference.md'));
+    assert.ok(packedPaths.has('docs/writing-migrations.md'));
+    assert.ok(packedPaths.has('SUPPORT-MATRIX.md'));
+    assert.ok(packedPaths.has('CHANGELOG.md'));
     assert.ok(packedPaths.has('dist/index.js'));
     assert.ok(packedPaths.has('dist/index.d.ts'));
     assert.ok(packedPaths.has('dist/cli.js'));
