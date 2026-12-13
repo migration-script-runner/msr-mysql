@@ -6,9 +6,9 @@ MSR MySQL is a MySQL adapter for Migration Script Runner (MSR). MariaDB compatib
 
 ## Project status
 
-The initial adapter path is implemented: the package exports `MySqlRunnerOptions`, `MySqlConfig`, `MySqlDB`, `MySqlRunner`, and its MySQL handler, database, and schema-history services. It uses mysql2's Promise API and MSR Core 1.0.0. The integration suite exercises the runner and its connection check against a disposable MySQL 8.4.13 instance, verifies migration data/history, repeat-run idempotency, and transactional DML rollback. The package has not been published. MySQL 8.4 is the required support target; compatibility claims depend on the project checks passing. MariaDB is an unverified goal, and MySQL 9.7 remains a research focus.
+The MySQL runner, Core CLI, schema-history service, and mysql2 Promise API are implemented. The package metadata is version `1.0.0`, but the npm package has not been published. MySQL 8.4 LTS is the v1.0.0 support target; the automated integration suite tests the pinned MySQL 8.4.13 image. MySQL 9.7 is a research focus, not a support claim. MariaDB compatibility remains an unverified goal. See the [support matrix](SUPPORT-MATRIX.md) for the exact tested boundary.
 
-The adapter currently supports one runner per database at a time. It has no adapter-managed backup or distributed migration lock. A per-migration transaction can roll back transactional DML on InnoDB when the migration contains no implicit-commit statement. MySQL DDL implicitly commits, so DDL and mixed DDL/DML migrations are not atomic as a whole. Inspect and repair the database before retrying a migration that failed after DDL.
+The adapter currently supports one runner per database at a time. It has no adapter-managed backup or distributed migration lock. A per-migration transaction can roll back transactional DML on InnoDB when the migration contains no implicit-commit statement. MySQL DDL can implicitly commit, so DDL and mixed DDL/DML migrations are not atomic as a whole. Inspect and repair the database before retrying a migration that failed after DDL.
 
 The adapter applies `PER_MIGRATION` transactions, one commit attempt, `RollbackStrategy.NONE`, `BackupMode.MANUAL`, and disabled locking by default. These settings are validated before connecting: requesting another transaction mode, retry count, backup/rollback strategy, or enabled locking fails fast because the corresponding behavior is not implemented here.
 
@@ -60,9 +60,19 @@ Migration scripts use Core's `IRunnableScript` contract. Keep migrations trusted
 
 The adapter creates the configured schema-history table with Core's required columns. It stores the Core millisecond timestamps as `BIGINT UNSIGNED` to preserve their numeric values and stores the optional SHA-256 or MD5 checksum in a 64-character column.
 
+## Documentation
+
+- [Getting started](docs/getting-started.md)
+- [Library usage](docs/library.md)
+- [CLI reference](docs/cli.md)
+- [API reference](docs/api-reference.md)
+- [Writing migrations](docs/writing-migrations.md)
+- [MySQL support matrix](SUPPORT-MATRIX.md)
+- [Changelog](CHANGELOG.md)
+
 ## Goals
 
-- Develop an MSR adapter for MySQL.
+- Maintain an MSR adapter for MySQL.
 - Investigate MariaDB compatibility; support has not been implemented or verified.
 
 ## Repository

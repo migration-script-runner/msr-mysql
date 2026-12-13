@@ -9,10 +9,10 @@ Follow the repository's `AGENTS.md` and the current documentation issue. Verify 
 
 ## Current documentation and planned work
 
-- `README.md` is the current user-facing overview and describes the implemented package and support limits.
-- `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and `SUPPORT-MATRIX.md` document contributor workflow, security reporting, community expectations, and verified support decisions.
-- This repository currently has no `docs/` tree, documentation site, docs build command, generated API reference, or automated link checker. Do not use Jekyll, Bundler, RTDB pages, or Firebase-specific paths and commands.
-- Issue [#10](https://github.com/migration-script-runner/msr-mysql/issues/10) owns the v1.0.0 user documentation and changelog work. Coordinate with its scope; add a docs site or migration guide only if that issue's decisions justify it.
+- `README.md` is the user-facing overview; `docs/README.md` is the index for Getting Started, library, CLI, API, and migration-writing guides.
+- `SUPPORT-MATRIX.md` and `CHANGELOG.md` record support evidence and verified project history. `CONTRIBUTING.md`, `SECURITY.md`, and `CODE_OF_CONDUCT.md` cover contributor workflow, security reporting, and community expectations.
+- Documentation is Markdown only. There is no documentation site, docs build command, generated API reference, or automated link checker. Verify local paths manually; do not use Jekyll, Bundler, RTDB pages, or Firebase-specific paths and commands.
+- Issue [#10](https://github.com/migration-script-runner/msr-mysql/issues/10) owns the v1.0.0 user documentation and changelog. A migration guide is not included because no package version or release has been published and no earlier released adapter API needs an upgrade path.
 
 ## Choose what to update
 
@@ -31,4 +31,4 @@ Do not update every document by default. Keep MySQL 8.4 as the support target; M
 - Verify examples against `package.json`, the exported types, source, and available integration harness.
 - Check every changed relative path and Markdown link against the current repository. There is no automated link checker or documentation build configured at present.
 - Run `git diff --check`. Run the repository's relevant tests only when the task changes code or test behavior, or asks for them.
-- When issue #10 introduces a docs structure or build tool, update this skill to match the verified implementation and link checks.
+- When documentation structure or validation tooling changes, update this skill to match the verified files and link-check procedure.

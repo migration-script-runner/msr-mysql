@@ -13,7 +13,7 @@ Follow `AGENTS.md` and the scope of [issue #10](https://github.com/migration-scr
 - Summarize only traceable changes. Do not invent dates, breaking changes, compatibility claims, or issue links.
 - Keep the root `CHANGELOG.md` as release history if it is added by the approved documentation work. Do not describe an unpublished package version as released.
 - Issue #10 asks for a migration guide only if pre-release APIs or existing users create a real upgrade path. Do not create one by default.
-- This repository currently has no `docs/` site, migration guide tree, or navigation index. Do not refer to `docs/version-migration/`, Jekyll routes, or Firebase paths unless approved work creates and verifies them.
+- The user-guide navigation lives in `docs/README.md`; there is no docs site, generated migration-guide tree, or Jekyll route. Do not refer to `docs/version-migration/`, Jekyll routes, or Firebase paths unless approved work creates and verifies them.
 
 ## Maintain migration guidance
 

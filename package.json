@@ -19,7 +19,10 @@
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "docs",
+    "SUPPORT-MATRIX.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "prepare": "husky",
