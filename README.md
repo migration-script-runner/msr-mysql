@@ -54,6 +54,8 @@ try {
 }
 ```
 
+When TLS is unset for a non-loopback host, the adapter logs a non-blocking warning through the configured Core logger that network traffic may be unencrypted. Loopback hosts do not produce this warning. TLS remains optional; configure `config.ssl` with trusted certificate settings or require encrypted connections on the MySQL server when connecting remotely. The warning does not block the connection.
+
 Migration scripts use Core's `IRunnableScript` contract. Keep migrations trusted, reviewable application code; mysql2 enables multiple statements so Core SQL migration files can execute. Do not build migration SQL from untrusted input. For the CLI, provide `MYSQL_PASSWORD` through the environment or a secret manager and run `msr-mysql migrate --host <host> --database <database> --user <user>`; never put a password in shell history or source control.
 
 The adapter creates the configured schema-history table with Core's required columns. It stores the Core millisecond timestamps as `BIGINT UNSIGNED` to preserve their numeric values and stores the optional SHA-256 or MD5 checksum in a 64-character column.
