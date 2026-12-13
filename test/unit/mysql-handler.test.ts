@@ -1,4 +1,4 @@
-import { BackupMode, RollbackStrategy, TransactionMode } from '@migration-script-runner/core';
+import { BackupMode, RollbackStrategy, TransactionMode, type ILogger } from '@migration-script-runner/core';
 import { expect } from 'chai';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +51,69 @@ describe('MySqlHandler and MySqlRunner', () => {
       );
     } finally {
       rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('warns through the configured logger for a remote host without TLS and excludes connection details', async () => {
+    const logger = new CapturingLogger();
+
+    for (const host of ['db.example.invalid', '192.0.2.123', '2001:db8::1']) {
+      const config = createConnectionConfig();
+      config.host = host;
+      config.port = 1;
+      config.connectTimeout = 5;
+
+      await expectRejects(
+        MySqlRunner.getInstance({ config, logger }),
+        Error,
+        `Could not connect to MySQL at ${host}:1/test_database.`,
+      );
+    }
+
+    expect(logger.warnings).to.have.lengthOf(3);
+    expect(logger.warnings[0]).to.include('network traffic may be unencrypted');
+    for (const warning of logger.warnings) {
+      expect(warning).not.to.include('db.example.invalid');
+      expect(warning).not.to.include('192.0.2.123');
+      expect(warning).not.to.include('2001:db8::1');
+      expect(warning).not.to.include('test_database');
+      expect(warning).not.to.include('test_user');
+      expect(warning).not.to.include('test_password');
+    }
+  });
+
+  it('does not warn for a remote host when TLS is configured', async () => {
+    const config = createConnectionConfig();
+    config.host = 'db.example.invalid';
+    config.port = 1;
+    config.connectTimeout = 5;
+    config.ssl = {};
+    const logger = new CapturingLogger();
+
+    await expectRejects(
+      MySqlHandler.connect(config, logger),
+      Error,
+      'Could not connect to MySQL at db.example.invalid:1/test_database.',
+    );
+
+    expect(logger.warnings).to.deep.equal([]);
+  });
+
+  it('does not warn for localhost or IPv4 and IPv6 loopback hosts', async () => {
+    for (const host of ['localhost', 'mysql.localhost', '127.2.3.4', '::1']) {
+      const config = createConnectionConfig();
+      config.host = host;
+      config.port = 1;
+      config.connectTimeout = 5;
+      const logger = new CapturingLogger();
+
+      await expectRejects(
+        MySqlHandler.connect(config, logger),
+        Error,
+        `Could not connect to MySQL at ${host}:1/test_database.`,
+      );
+
+      expect(logger.warnings, host).to.deep.equal([]);
     }
   });
 
@@ -114,4 +177,20 @@ function createConnectionConfig(): MySqlConfig {
     password: 'test_password',
   });
   return config;
+}
+
+class CapturingLogger implements ILogger {
+  readonly warnings: string[] = [];
+
+  info(): void {}
+
+  warn(message: string): void {
+    this.warnings.push(message);
+  }
+
+  error(): void {}
+
+  debug(): void {}
+
+  log(): void {}
 }

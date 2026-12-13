@@ -38,7 +38,7 @@ export class MySqlRunner extends MigrationScriptRunner<MySqlDB, MySqlHandler, My
     return this.createInstance<MySqlDB, MySqlConfig, MySqlHandler, MySqlRunner, MySqlRunnerOptions>(
       options,
       () => new MySqlConfig(),
-      (config) => MySqlHandler.connect(config),
+      (config) => MySqlHandler.connect(config, options.logger),
       (dependencies) => new MySqlRunner(dependencies),
     );
   }
